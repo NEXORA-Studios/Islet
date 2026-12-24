@@ -1,0 +1,70 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core/protocol",
+    "crates/core/config",
+    "crates/core/i18n",
+    "crates/core/scene-core",
+    "crates/render",
+    "crates/themes/theme-sunrise",
+    "crates/themes/theme-greenfield",
+    "crates/platform/platform-api",
+    "crates/platform/platform-win",
+    "crates/platform/platform-macos",
+    "crates/platform/platform-linux",
+    "crates/ui/settings-ui",
+    "crates/core/share",
+    "crates/core/assets",
+    "crates/app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Proprietary"
+
+[workspace.dependencies]
+# Internal crates
+islet-protocol = { path = "crates/core/protocol" }
+islet-config = { path = "crates/core/config" }
+islet-i18n = { path = "crates/core/i18n" }
+islet-scene-core = { path = "crates/core/scene-core" }
+islet-render = { path = "crates/render" }
+islet-theme-sunrise = { path = "crates/themes/theme-sunrise" }
+islet-theme-greenfield = { path = "crates/themes/theme-greenfield" }
+islet-platform-api = { path = "crates/platform/platform-api" }
+islet-platform-win = { path = "crates/platform/platform-win" }
+islet-platform-macos = { path = "crates/platform/platform-macos" }
+islet-platform-linux = { path = "crates/platform/platform-linux" }
+islet-settings-ui = { path = "crates/ui/settings-ui" }
+islet-share = { path = "crates/core/share" }
+islet-assets = { path = "crates/core/assets" }
+
+# External crates currently used by the workspace
+bytemuck = { version = "1", features = ["derive"] }
+ctrlc = "3"
+gpui-kit = "1.1.0"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+memmap2 = "0.9"
+pollster = "1.0"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+smallvec = "1"
+thiserror = "2"
+resvg = "0.49"
+usvg = "0.49"
+zbus = "5.19"
+wgpu = "30"
+winit = "0.30.13"
+winreg = "0.56"
+x11rb = "0.14"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 1

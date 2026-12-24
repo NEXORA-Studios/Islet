@@ -1,0 +1,283 @@
+{
+  "meta": {
+    "name": "简体中文",
+    "code": "zh-CN",
+    "product": "栖屿",
+    "tagline": "让图标栖息的一小片风景。"
+  },
+  "ui": {
+    "brand": {
+      "themes": "主题"
+    },
+    "collection": {
+      "title": "给桌面留一片风景。",
+      "subtitle": "图标落在哪里，风景就生长到哪里。"
+    },
+    "language": "界面语言",
+    "lang": {
+      "auto": "跟随系统",
+      "auto_with": "跟随系统（{name}）"
+    },
+    "autostart": "登录时自动启动",
+    "autostart_title": "登录系统后自动运行，并显示桌面风景",
+    "autostart_blocked": "这次登录时没有自动启动",
+    "autostart_warn_sw": "可能是 {sw} 阻止了启动。请在 {sw} 的启动项管理中允许本应用，或关闭后重新手动启动。",
+    "autostart_warn_generic": "可能是安全软件或系统的启动应用设置阻止了启动。请检查系统的启动项设置并允许本应用。",
+    "got_it": "知道了",
+    "autosave": "更改会自动保存，并立即应用到桌面",
+    "saved": "已保存 ✓",
+    "badge": {
+      "on": "当前使用",
+      "ready": "可用",
+      "soon": "即将推出",
+      "locked": "高级版"
+    },
+    "shuffle": "换张风景",
+    "shuffle_title": "重新生成当前主题的画面",
+    "share": {
+      "image": "分享图片",
+      "image_title": "导出当前桌面画面，自动隐去真实图标和文件名",
+      "video": "分享动画",
+      "video_title": "导出 12 秒桌面动画，自动隐去真实图标和文件名",
+      "generating": "正在生成…",
+      "preparing": "正在准备…",
+      "recording": "录制中 {p}%",
+      "saving_video": "正在保存…",
+      "fail_image": "图片生成失败：{msg}",
+      "fail_video": "动画生成失败：{msg}",
+      "unknown_reason": "未知原因",
+      "ready_image": "桌面图片已生成",
+      "ready_video": "桌面动画已生成",
+      "privacy": "画面中的图标已替换为示例图形，文件名已替换为色块，不会暴露你的文件。",
+      "copied_image": "图片已保存并复制到剪贴板，可直接粘贴到聊天或帖子中。",
+      "copied_video": "动画已保存到文件，可在弹窗中打开或前往所在文件夹。",
+      "saved_to": "已保存到 {path}",
+      "open_folder": "打开所在文件夹",
+      "open_image": "打开图片",
+      "open_video": "打开动画",
+      "preview_alt": "分享结果预览",
+      "video_pending": "当前版本尚未开放视频导出。"
+    },
+    "ok": "好的",
+    "preview": {
+      "live": "实时预览",
+      "icons": "实时预览 · 使用你桌面上的 {n} 个图标",
+      "icons_hidden": "实时预览 · 桌面图标已隐藏",
+      "grid": "实时预览 · 采用标准网格位置"
+    },
+    "help": {
+      "button_title": "常见问题与解决方法",
+      "title": "使用帮助",
+      "subtitle": "常见问题与解决方法",
+      "faq_title": "壁纸反复闪烁或重启怎么办？",
+      "faq_cause": "如果系统壁纸会自动更换，每次切换都可能让动态壁纸短暂闪动或重新加载。请改用固定壁纸。",
+      "step1_win": "打开“设置 → 个性化 → 背景”。",
+      "step2_win": "把背景改成“图片”或“纯色”，不要使用“幻灯片放映”或“Windows 聚焦”。",
+      "step3_win": "修改后重新启动本应用。",
+      "macos": "在“系统设置 → 墙纸”中关闭“自动更换壁纸”。",
+      "linux": "在桌面设置中把壁纸固定为一张静态图片。"
+    },
+    "adaptive": "贴合图标",
+    "adaptive_hint": "开启后场景会围绕桌面图标生成；关闭后图标位置不影响画面",
+    "param": {
+      "reset": "恢复默认：{v}",
+      "reset_aria": "把“{label}”恢复为默认值",
+      "dblclick_reset": "双击恢复默认值（{v}）",
+      "empty": "这个主题暂时没有可调参数",
+      "soon": "即将加入："
+    },
+    "error": {
+      "theme_page_missing": "找不到主题页面：{path}"
+    },
+    "cap": {
+      "no_wallpaper": "当前桌面环境暂不支持动态壁纸，可在演示模式中查看效果",
+      "icon_fallback": "无法读取桌面图标位置，已改用标准网格位置",
+      "ax_permission": "需要“辅助功能”权限才能读取桌面图标位置",
+      "open_permission": "前往授权"
+    },
+    "icon_source": {
+      "title": "场景贴合方式",
+      "auto": "自动选择",
+      "exact": "桌面图标位置",
+      "grid": "标准网格",
+      "none": "不贴合图标"
+    },
+    "done": "完成",
+    "settings_title": "{product} 设置",
+    "demo": {
+      "title": "演示模式 · {theme}"
+    },
+    "close": "关闭",
+    "open_log_folder": "打开日志文件夹",
+    "update": {
+      "available": "发现新版本",
+      "version": "{product} {version} 可以更新；当前主题和设置会保留。",
+      "now": "现在更新",
+      "retry": "重试更新",
+      "working": "更新中…",
+      "downloading": "正在下载并安装… {progress}",
+      "installing": "正在安装更新… {progress}",
+      "completed_title": "更新完成",
+      "completed": "更新已下载并安装。如果应用没有自动重新打开，请手动启动。",
+      "done": "完成",
+      "canceled": "更新已取消，可以稍后再试。",
+      "low_battery": "电量不足，无法完成更新。请接通电源后重试。",
+      "wifi_recommended": "当前网络可能产生流量费用；建议切换网络或稍后再试。",
+      "wifi_required": "此更新需要通过 Wi-Fi 下载。",
+      "store_required": "该更新方式仅适用于商店版本。",
+      "failed": "更新失败，请检查网络或商店后重试。",
+      "checking_title": "正在检查更新",
+      "checking": "正在连接更新服务并检查新版本…",
+      "failed_title": "更新未完成",
+      "check_failed_title": "暂时无法检查更新"
+    },
+    "net": {
+      "timeout": "连接或下载超时。请检查网络、代理或防火墙后重试。",
+      "dns": "无法解析更新服务器地址。请检查 DNS 或代理设置。",
+      "tls": "无法建立安全连接。请检查系统时间和网络环境后重试。",
+      "local": "网络连接失败或中途断开。请检查网络后重试。",
+      "server_unavailable": "服务暂时不可用（HTTP 5xx），请稍后再试。",
+      "server_rejected": "服务器拒绝了请求（HTTP 4xx），请稍后再试。",
+      "server_invalid": "服务器返回了无法识别的数据，请稍后再试。",
+      "download_invalid": "下载文件不完整或未通过校验，已停止安装，请重试。"
+    },
+    "option": {
+      "hide": "隐藏",
+      "show": "显示",
+      "off": "关闭",
+      "on": "开启"
+    },
+    "tab": {
+      "wallpaper": "壁纸",
+      "general": "设置与信息"
+    },
+    "appearance": {
+      "title": "外观",
+      "hint": "设置窗口的亮暗色，不会改变桌面壁纸",
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+    },
+    "info": {
+      "title": "关于",
+      "version": "版本 {version}",
+      "config_path": "配置文件：{path}",
+      "config_folder": "打开配置文件夹",
+      "config_label": "配置文件"
+    },
+    "language_hint": "选择设置窗口和托盘菜单使用的语言",
+    "section": {
+      "settings": "设置",
+      "info": "信息",
+      "help": "使用帮助"
+    }
+  },
+  "host": {
+    "tray": {
+      "settings": "打开设置…",
+      "pause": "暂停动画",
+      "resume": "继续动画",
+      "reload": "重新载入当前主题",
+      "autostart": "登录时自动启动",
+      "quit": "退出（恢复原壁纸）"
+    },
+    "welcome": {
+      "title": "{product} 已在桌面运行",
+      "body": "在{tray}打开菜单{hotkey}。点击“打开设置”即可挑选风景或调整参数。",
+      "hotkey": "，或按 {hotkey}",
+      "tray_tray": "系统托盘",
+      "tray_bar": "菜单栏"
+    },
+    "err": {
+      "not_ready": "桌面画面还没准备好",
+      "attach_failed": "无法把画面挂到桌面：{msg}",
+      "layer_rebuilt": "桌面层被系统反复重建，已停止壁纸以避免异常。",
+      "icon_read": "暂时无法读取桌面图标位置",
+      "settings": "设置窗口打开失败：{msg}",
+      "no_display": "未找到可用显示器，无法显示壁纸。",
+      "start": "启动失败：{msg}",
+      "share_busy": "上一段动画还在处理，请稍候再试。",
+      "snapshot_failed": "图片生成失败",
+      "record_failed": "动画生成失败",
+      "encoder_missing": "当前系统缺少可用的视频编码器，无法导出动画。",
+      "share_save": "保存分享文件失败：{msg}",
+      "clipboard": "无法复制到剪贴板：{msg}",
+      "permission": "权限被拒绝：{msg}",
+      "see_log": "详细日志：{path}"
+    }
+  },
+  "themes": {
+    "sunrise": {
+      "name": "晨湾",
+      "desc": "海水沿着桌面图标围出蜿蜒海岸，浪花一层层漫上沙滩。",
+      "groups": {
+        "shoreline": "海岸线",
+        "water": "海水",
+        "details": "点缀"
+      },
+      "params": {
+        "sigma": {
+          "label": "岸线离图标",
+          "hint": "海岸线离你的图标有多远",
+          "unit": "px"
+        },
+        "warp": {
+          "label": "海岸弯曲",
+          "hint": "岸线蜿蜒起伏的程度"
+        },
+        "shoal": {
+          "label": "浅滩可见度",
+          "hint": "能透过海水看见沙底的范围",
+          "unit": "px"
+        },
+        "shallow": {
+          "label": "浅海渐变",
+          "hint": "从清浅水色过渡到深蓝的距离",
+          "unit": "px"
+        },
+        "kayaks": {
+          "label": "皮划艇",
+          "hint": "在深水区慢慢划行的皮划艇",
+          "unit": "艘"
+        },
+        "birds": {
+          "label": "海鸥",
+          "hint": "在空中滑翔、盘旋的海鸥",
+          "unit": "只"
+        }
+      }
+    },
+    "greenfield": {
+      "name": "青野",
+      "desc": "图标落在柔软的云团里，草叶与云影在风中轻轻摆动。",
+      "groups": {
+        "around": "图标周围",
+        "clouds": "云与风",
+        "characters": "角色"
+      },
+      "params": {
+        "sigma": {
+          "label": "云团范围",
+          "hint": "图标所在的云团向外延伸多大",
+          "unit": "px"
+        },
+        "cover": {
+          "label": "天空云量",
+          "hint": "草地上空零星飘浮的小云数量"
+        },
+        "flow": {
+          "label": "风速倍率",
+          "hint": "云飘移、鼓起与呼吸的快慢"
+        },
+        "showBoy": {
+          "label": "放风筝的男孩",
+          "hint": "显示草地上的男孩和他的风筝"
+        },
+        "showCat": {
+          "label": "黑猫",
+          "hint": "显示躺在草地上的小黑猫"
+        }
+      }
+    }
+  }
+}

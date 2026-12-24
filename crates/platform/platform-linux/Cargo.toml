@@ -1,0 +1,16 @@
+[package]
+name = "islet-platform-linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+islet-platform-api.workspace = true
+islet-protocol.workspace = true
+memmap2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb.workspace = true
+zbus.workspace = true

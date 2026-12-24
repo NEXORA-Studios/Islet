@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Islet
+Name[zh_CN]=栖屿
+Comment=A small landscape for your icons
+Comment[zh_CN]=让图标栖息的一小片风景。
+Exec=islet --host
+Icon=tech.nexora-studios.islet
+Terminal=false
+Categories=Utility;
+StartupWMClass=tech.nexora-studios.islet

@@ -1,0 +1,25 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Release / packaging output
+/dist/
+/packaging/kde-plasma-wallpaper-plugin/build/
+/packaging/kde-plasma-wallpaper-plugin/contents/ui/islet/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Editors / IDEs
+.idea/
+.vscode/
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Agent tools
+.unipi/

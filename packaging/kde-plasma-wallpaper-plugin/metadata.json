@@ -1,0 +1,17 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Islet Contributors"
+      }
+    ],
+    "Description": "Live wallpaper rendered by the native Islet engine",
+    "Id": "org.islet.wallpaper",
+    "License": "Proprietary",
+    "Name": "Islet",
+    "Version": "0.1.0"
+  },
+  "X-Plasma-API": "qml",
+  "X-Plasma-MainScript": "ui/main.qml"
+}

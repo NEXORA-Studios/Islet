@@ -1,0 +1,14 @@
+[package]
+name = "islet-settings-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+islet-protocol.workspace = true
+islet-i18n.workspace = true
+islet-platform-api.workspace = true
+
+[dev-dependencies]
+islet-theme-sunrise.workspace = true
+islet-theme-greenfield.workspace = true

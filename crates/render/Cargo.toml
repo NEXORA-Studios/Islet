@@ -1,0 +1,15 @@
+[package]
+name = "islet-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+islet-protocol.workspace = true
+islet-scene-core.workspace = true
+islet-theme-sunrise.workspace = true
+islet-theme-greenfield.workspace = true
+pollster.workspace = true
+thiserror.workspace = true
+wgpu.workspace = true

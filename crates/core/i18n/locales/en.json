@@ -1,0 +1,283 @@
+{
+  "meta": {
+    "name": "English",
+    "code": "en",
+    "product": "Islet",
+    "tagline": "A small landscape for your icons."
+  },
+  "ui": {
+    "brand": {
+      "themes": "Themes"
+    },
+    "collection": {
+      "title": "A little landscape for your desktop.",
+      "subtitle": "Where your icons rest, the landscape follows."
+    },
+    "language": "Language",
+    "lang": {
+      "auto": "System default",
+      "auto_with": "System default ({name})"
+    },
+    "autostart": "Launch at sign-in",
+    "autostart_title": "Run automatically after you sign in and show the desktop scene",
+    "autostart_blocked": "Didn't start automatically this time",
+    "autostart_warn_sw": "{sw} may have blocked it. Allow this app in {sw}'s startup manager, or start it manually.",
+    "autostart_warn_generic": "Your security software or system startup settings may have blocked it. Check startup settings and allow this app.",
+    "got_it": "Got it",
+    "autosave": "Changes are saved automatically and applied to your desktop",
+    "saved": "Saved ✓",
+    "badge": {
+      "on": "In use",
+      "ready": "Available",
+      "soon": "Coming soon",
+      "locked": "Premium"
+    },
+    "shuffle": "Shuffle",
+    "shuffle_title": "Generate a fresh scene for this theme",
+    "share": {
+      "image": "Share image",
+      "image_title": "Export your desktop scene with real icons and file names hidden",
+      "video": "Share clip",
+      "video_title": "Export a 12-second clip with real icons and file names hidden",
+      "generating": "Generating…",
+      "preparing": "Getting ready…",
+      "recording": "Recording {p}%",
+      "saving_video": "Saving…",
+      "fail_image": "Couldn't create the image: {msg}",
+      "fail_video": "Couldn't record the clip: {msg}",
+      "unknown_reason": "unknown error",
+      "ready_image": "Your desktop picture is ready",
+      "ready_video": "Your desktop clip is ready",
+      "privacy": "Icons were replaced with sample graphics and names with color blocks, so none of your files appear.",
+      "copied_image": "The image was saved and copied to your clipboard — paste it straight into a chat or post.",
+      "copied_video": "The clip was saved to a file; open it or show it in its folder from this dialog.",
+      "saved_to": "Saved to {path}",
+      "open_folder": "Show in folder",
+      "open_image": "Open image",
+      "open_video": "Open clip",
+      "preview_alt": "Preview of the shared result",
+      "video_pending": "Video export isn't available in this build yet."
+    },
+    "ok": "OK",
+    "preview": {
+      "live": "Live preview",
+      "icons": "Live preview · using the {n} icons on your desktop",
+      "icons_hidden": "Live preview · desktop icons are hidden",
+      "grid": "Live preview · using the standard grid"
+    },
+    "help": {
+      "button_title": "Questions and troubleshooting",
+      "title": "Help",
+      "subtitle": "Questions and troubleshooting",
+      "faq_title": "Wallpaper keeps flickering or restarting. What can I do?",
+      "faq_cause": "If your system wallpaper changes on a schedule, each change can make the live wallpaper flicker or reload. Use a fixed wallpaper instead.",
+      "step1_win": "Open Settings → Personalization → Background.",
+      "step2_win": "Set the background to Picture or Solid color; avoid Slideshow and Windows spotlight.",
+      "step3_win": "Restart this app after changing the setting.",
+      "macos": "Turn off wallpaper rotation in System Settings → Wallpaper.",
+      "linux": "Set a static image as the wallpaper in your desktop settings."
+    },
+    "adaptive": "Fit to icons",
+    "adaptive_hint": "When on, the scene forms around your desktop icons; when off, icon positions don't affect it",
+    "param": {
+      "reset": "Reset to default: {v}",
+      "reset_aria": "Reset {label} to default",
+      "dblclick_reset": "Double-click to reset ({v})",
+      "empty": "This theme has no settings yet",
+      "soon": "Coming soon:"
+    },
+    "error": {
+      "theme_page_missing": "Theme page not found: {path}"
+    },
+    "cap": {
+      "no_wallpaper": "This desktop environment doesn't support live wallpaper yet; use Demo mode to preview it",
+      "icon_fallback": "Couldn't read desktop icon positions; using the standard grid instead",
+      "ax_permission": "Accessibility permission is needed to read desktop icon positions",
+      "open_permission": "Open permission settings"
+    },
+    "icon_source": {
+      "title": "Scene alignment",
+      "auto": "Automatic",
+      "exact": "Desktop icon positions",
+      "grid": "Standard grid",
+      "none": "Don't align to icons"
+    },
+    "done": "Done",
+    "settings_title": "{product} Settings",
+    "demo": {
+      "title": "Demo mode · {theme}"
+    },
+    "close": "Close",
+    "open_log_folder": "Open log folder",
+    "update": {
+      "available": "Update available",
+      "version": "{product} {version} is ready. Your current theme and settings will be kept.",
+      "now": "Update now",
+      "retry": "Retry update",
+      "working": "Updating…",
+      "downloading": "Downloading and installing… {progress}",
+      "installing": "Installing the update… {progress}",
+      "completed_title": "Update complete",
+      "completed": "The update was downloaded and installed. If the app doesn't reopen automatically, start it again.",
+      "done": "Done",
+      "canceled": "The update was canceled. You can try again later.",
+      "low_battery": "The update couldn't finish on battery power. Plug in and try again.",
+      "wifi_recommended": "This network may incur charges. Switch networks or try again later.",
+      "wifi_required": "Connect to Wi-Fi to download this update.",
+      "store_required": "This update method is only available in the store edition.",
+      "failed": "The update failed. Check your connection or store and try again.",
+      "checking_title": "Checking for updates",
+      "checking": "Connecting to the update service and checking for a new version…",
+      "failed_title": "Update not completed",
+      "check_failed_title": "Couldn't check for updates"
+    },
+    "net": {
+      "timeout": "The connection or download timed out. Check your network, proxy or firewall and try again.",
+      "dns": "Couldn't resolve the update server. Check your DNS or proxy settings.",
+      "tls": "Couldn't establish a secure connection. Check the system time and network, then try again.",
+      "local": "The network connection failed or was interrupted. Check your connection and try again.",
+      "server_unavailable": "The service is temporarily unavailable (HTTP 5xx). Try again later.",
+      "server_rejected": "The server rejected the request (HTTP 4xx). Try again later.",
+      "server_invalid": "The server returned an unrecognized response. Try again later.",
+      "download_invalid": "The download was incomplete or failed verification, so installation stopped. Try again."
+    },
+    "option": {
+      "hide": "Hide",
+      "show": "Show",
+      "off": "Off",
+      "on": "On"
+    },
+    "tab": {
+      "wallpaper": "Wallpaper",
+      "general": "Settings & info"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "hint": "Light or dark appearance for this settings window only; your desktop wallpaper is unchanged",
+      "system": "System default",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "info": {
+      "title": "About",
+      "version": "Version {version}",
+      "config_path": "Config file: {path}",
+      "config_folder": "Open config folder",
+      "config_label": "Config file"
+    },
+    "language_hint": "Choose the language used by this window and the tray menu",
+    "section": {
+      "settings": "Settings",
+      "info": "Info",
+      "help": "Help"
+    }
+  },
+  "host": {
+    "tray": {
+      "settings": "Open settings…",
+      "pause": "Pause animation",
+      "resume": "Resume animation",
+      "reload": "Reload current theme",
+      "autostart": "Launch at sign-in",
+      "quit": "Quit (restore wallpaper)"
+    },
+    "welcome": {
+      "title": "{product} is running on your desktop",
+      "body": "Open the menu from the {tray}{hotkey}. Choose settings to pick a scene or adjust it.",
+      "hotkey": " or press {hotkey}",
+      "tray_tray": "system tray",
+      "tray_bar": "menu bar"
+    },
+    "err": {
+      "not_ready": "The wallpaper isn't ready yet",
+      "attach_failed": "Couldn't attach the scene to the desktop: {msg}",
+      "layer_rebuilt": "The desktop layer was rebuilt repeatedly by the system, so the wallpaper has stopped.",
+      "icon_read": "Couldn't read desktop icon positions",
+      "settings": "Couldn't open settings: {msg}",
+      "no_display": "No usable display was found, so the wallpaper can't be shown.",
+      "start": "Couldn't start: {msg}",
+      "share_busy": "The previous export is still being generated. Please wait.",
+      "snapshot_failed": "Couldn't create the image",
+      "record_failed": "Couldn't record the clip",
+      "encoder_missing": "No video encoder is available on this system, so the clip can't be exported.",
+      "share_save": "Couldn't save the shared file: {msg}",
+      "clipboard": "Couldn't copy to the clipboard: {msg}",
+      "permission": "Permission denied: {msg}",
+      "see_log": "Details in the log: {path}"
+    }
+  },
+  "themes": {
+    "sunrise": {
+      "name": "Sunrise",
+      "desc": "The tide winds around your desktop icons while waves roll layer by layer up the sand.",
+      "groups": {
+        "shoreline": "Shoreline",
+        "water": "Water",
+        "details": "Details"
+      },
+      "params": {
+        "sigma": {
+          "label": "Distance from icons",
+          "hint": "How far the shoreline sits from your icons",
+          "unit": "px"
+        },
+        "warp": {
+          "label": "Shoreline curves",
+          "hint": "How much the coast twists and turns"
+        },
+        "shoal": {
+          "label": "Clear shallows",
+          "hint": "How wide the see-through water over the sand is",
+          "unit": "px"
+        },
+        "shallow": {
+          "label": "Shallow-to-deep fade",
+          "hint": "How far the water fades from turquoise to deep blue",
+          "unit": "px"
+        },
+        "kayaks": {
+          "label": "Kayaks",
+          "hint": "Kayaks paddling slowly across deeper water",
+          "unit": ""
+        },
+        "birds": {
+          "label": "Gulls",
+          "hint": "Gulls gliding and circling overhead",
+          "unit": ""
+        }
+      }
+    },
+    "greenfield": {
+      "name": "Greenfield",
+      "desc": "Your icons rest inside soft clouds while grass and cloud shadows sway in the breeze.",
+      "groups": {
+        "around": "Around icons",
+        "clouds": "Clouds & wind",
+        "characters": "Characters"
+      },
+      "params": {
+        "sigma": {
+          "label": "Cloud spread",
+          "hint": "How far the clouds around your icons reach out",
+          "unit": "px"
+        },
+        "cover": {
+          "label": "Sky clouds",
+          "hint": "How many small clouds drift across the open sky"
+        },
+        "flow": {
+          "label": "Wind speed",
+          "hint": "How fast clouds drift, billow and breathe"
+        },
+        "showBoy": {
+          "label": "Boy with kite",
+          "hint": "Show the boy and his kite on the greenfield"
+        },
+        "showCat": {
+          "label": "Black cat",
+          "hint": "Show the little black cat resting on the grass"
+        }
+      }
+    }
+  }
+}

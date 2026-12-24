@@ -1,0 +1,34 @@
+[package]
+name = "islet-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "islet"
+path = "src/main.rs"
+
+[dependencies]
+ctrlc.workspace = true
+gpui-kit.workspace = true
+image.workspace = true
+islet-assets.workspace = true
+islet-config.workspace = true
+islet-i18n.workspace = true
+islet-platform-api.workspace = true
+islet-platform-linux.workspace = true
+islet-platform-macos.workspace = true
+islet-platform-win.workspace = true
+islet-protocol.workspace = true
+islet-render.workspace = true
+islet-scene-core.workspace = true
+islet-settings-ui.workspace = true
+islet-share.workspace = true
+islet-theme-sunrise.workspace = true
+islet-theme-greenfield.workspace = true
+raw-window-handle.workspace = true
+resvg.workspace = true
+usvg.workspace = true
+smallvec.workspace = true
+wgpu.workspace = true
+winit.workspace = true

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "files": {
+    "brand/islet.svg": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "c5150fb621d0338f59f1238703aad81ac94a75b4f109fecfc11c5d788ce7e20e"
+    },
+    "brand/app-icon.png": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿 (SVG source: assets/brand/islet.svg)",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "03018ddbe98f3f3e366fb1f259fdd5358a530b3d3006a11935a9e388cfc35707"
+    },
+    "brand/tray-16.png": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿 (SVG source: assets/brand/islet.svg)",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "379c1cd9c02a4c80a5e828f871395409d22a10b1db7489196acb424ee73e74f8"
+    },
+    "brand/tray-32.png": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿 (SVG source: assets/brand/islet.svg)",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "cdfae63ee9e7ea0d74d29926db2ae5f8723385a8f1c9f8de20f57ae02369b2fc"
+    },
+    "brand/tray-48.png": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿 (SVG source: assets/brand/islet.svg)",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "46bb9f5e26a09beb1de33fb07776cd10f6de72fc44b846aa7eea26499af130ac"
+    },
+    "thumbs/sunrise.png": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿 (SVG source: assets/brand/islet.svg)",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "0bfbb3f596a80e4b2be05226f27e975582e280b806a9f6def64b32edfede397c"
+    },
+    "thumbs/greenfield.png": {
+      "author": "Islet project",
+      "source": "original artwork for Islet / 栖屿 (SVG source: assets/brand/islet.svg)",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "1441eda5acbbd4897494f47ed8a1829957b162e06207f10dac6ed1617d0c0604"
+    }
+  }
+}

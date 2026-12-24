@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build (must match Cargo.toml, e.g. 0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-linux-kde:
+    name: Build Linux KDE Plasma release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+
+      - name: Install Linux KDE build dependencies
+        uses: ./.github/actions/linux-deps
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-kde-release
+
+      - name: Resolve release version
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${VERSION#v}"
+          CARGO_VERSION="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "islet-app") | .version')"
+          if [ -z "$VERSION" ] || [ "$VERSION" != "$CARGO_VERSION" ]; then
+            echo "::error::Release version '$VERSION' does not match Cargo.toml version '$CARGO_VERSION'"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked -p islet-app
+
+      - name: Build KDE Plasma wallpaper plugin
+        run: ./packaging/kde-plasma-wallpaper-plugin/build.sh
+
+      - name: Package Linux artifacts
+        shell: bash
+        run: |
+          ./packaging/linux/package.sh "${{ steps.version.outputs.version }}"
+          ls -lh dist
+
+      - name: Smoke test release binary
+        shell: bash
+        run: |
+          ./target/release/islet --version
+          ./target/release/islet --self-check
+          VERSION="${{ steps.version.outputs.version }}"
+          test -f "dist/islet-${VERSION}-linux-x86_64.tar.zst"
+          test -f "dist/islet-kde-wallpaper-plugin-${VERSION}.tar.zst"
+          test -f "dist/islet_${VERSION}_amd64.deb"
+          test -f "dist/islet-${VERSION}-1.x86_64.rpm"
+          test -f "dist/islet-${VERSION}-1-x86_64.pkg.tar.zst"
+          test -f "dist/SHA256SUMS"
+          dpkg-deb -I "dist/islet_${VERSION}_amd64.deb" >/dev/null
+          rpm -qip "dist/islet-${VERSION}-1.x86_64.rpm" >/dev/null
+          tar --zstd -tf "dist/islet-${VERSION}-1-x86_64.pkg.tar.zst" >/tmp/arch-pkg.list
+          grep -q '^\.PKGINFO$' /tmp/arch-pkg.list
+          grep -q '^usr/bin/islet$' /tmp/arch-pkg.list
+          tar --zstd -tf "dist/islet-${VERSION}-linux-x86_64.tar.zst" >/dev/null
+          tar --zstd -tf "dist/islet-kde-wallpaper-plugin-${VERSION}.tar.zst" >/dev/null
+          (cd dist && sha256sum -c SHA256SUMS)
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: islet-linux-kde-${{ steps.version.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "Islet $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

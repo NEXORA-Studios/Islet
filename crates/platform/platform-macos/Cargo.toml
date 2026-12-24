@@ -1,0 +1,9 @@
+[package]
+name = "islet-platform-macos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+islet-platform-api.workspace = true
+islet-protocol.workspace = true

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags-ignore: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-kde:
+    name: Linux KDE Plasma checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux KDE build dependencies
+        uses: ./.github/actions/linux-deps
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-kde-ci
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Build KDE Plasma wallpaper plugin
+        run: ./packaging/kde-plasma-wallpaper-plugin/build.sh
+
+      - name: Check shell scripts
+        run: |
+          bash -n packaging/linux/package.sh
+          bash -n packaging/linux/install.sh
+          bash -n packaging/linux/uninstall.sh
+          bash -n packaging/kde-plasma-wallpaper-plugin/build.sh
+
+      - name: Core self-check
+        run: cargo run --locked -p islet-app -- --self-check

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.svg text
+*.sh text eol=lf
+*.desktop text eol=lf
+*.yml text eol=lf
