@@ -76,7 +76,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     let tray = {
         let paths = Paths::current();
-        let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+        let metas = crate::theme_registry::metas();
         let config = load_config(&paths, &metas).config;
         let tr = Translator::for_setting(&config.language, &system_languages());
         match crate::tray::start(

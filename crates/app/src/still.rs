@@ -1,21 +1,19 @@
-//! `islet --render-still <theme> <out.png>`: headless render of one theme to a PNG file.
+//! `islet --render-still <theme-id> <out.png>`: headless render of one theme to a PNG file.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use islet_config::{Config, CONFIG_VERSION};
-use islet_protocol::{IconSourceMode, ThemeEvent};
-use islet_render::{Gpu, OffscreenTarget, SceneRenderer, SunriseSim};
-use islet_scene_core::ThemeRuntime;
-use islet_theme_greenfield::{GreenfieldRuntime, Viewport as GreenfieldViewport};
-use islet_theme_sunrise::{SunriseRuntime, Viewport as SunriseViewport};
+use islet_protocol::{IconSourceMode, ThemeEvent, ThemeId};
+use islet_render::{Gpu, OffscreenTarget, SceneRenderer};
 
 use crate::arg_value;
+use crate::runtime::SceneRuntime;
 use crate::sample::default_anchor_icons;
 
 fn usage() -> ExitCode {
     eprintln!(
-        "Usage: islet --render-still <sunrise|greenfield> <out.png> [--width N] [--height N] [--seed N]"
+        "Usage: islet --render-still <theme-id> <out.png> [--width N] [--height N] [--seed N]"
     );
     ExitCode::from(2)
 }
@@ -55,7 +53,10 @@ fn render_still(
     height: u32,
     seed: u32,
 ) -> Result<(), String> {
-    let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+    let id = ThemeId::parse(theme).ok_or_else(|| format!("invalid theme id: {theme}"))?;
+    let package = crate::theme_registry::package(id)
+        .ok_or_else(|| format!("theme package '{theme}' is not installed"))?;
+    let metas = crate::theme_registry::metas();
     let mut config = Config::default_for(&metas);
     config.version = CONFIG_VERSION;
     config.icon_source = IconSourceMode::Grid;
@@ -66,75 +67,26 @@ fn render_still(
     let logical_h = height as f32;
     let icons = default_anchor_icons(logical_w, logical_h);
     let time_secs = 2.0f64;
-    match theme {
-        "sunrise" => {
-            let values = config.theme_values(&islet_theme_sunrise::META);
-            let mut rt = SunriseRuntime::with_viewport(
-                seed,
-                SunriseViewport {
-                    logical_w,
-                    logical_h,
-                    scale: 1.0,
-                },
-                &values,
-                false,
-            );
-            rt.apply(ThemeEvent::Icons {
-                visible: true,
-                rects: icons,
-            });
-            rt.step(0.016, 3.0);
-            let mut sim = SunriseSim::new(seed);
-            let steps = (time_secs * 30.0) as usize;
-            for i in 0..steps {
-                sim.step(&rt, 1.0 / 30.0, i as f64 / 30.0);
-            }
-            let extras = sim.extras(time_secs);
-            renderer
-                .render_sunrise(
-                    &gpu,
-                    &target.view,
-                    target.format,
-                    target.width,
-                    target.height,
-                    &rt,
-                    &extras,
-                    time_secs as f32,
-                )
-                .map_err(|e| e.to_string())?;
-        }
-        "greenfield" => {
-            let values = config.theme_values(&islet_theme_greenfield::META);
-            let mut rt = GreenfieldRuntime::with_viewport(
-                seed,
-                GreenfieldViewport {
-                    logical_w,
-                    logical_h,
-                    scale: 1.0,
-                },
-                &values,
-                false,
-            );
-            rt.apply(ThemeEvent::Icons {
-                visible: true,
-                rects: icons,
-            });
-            rt.step(0.016, 3.0);
-            rt.step(0.016, time_secs);
-            renderer
-                .render_greenfield(
-                    &gpu,
-                    &target.view,
-                    target.format,
-                    target.width,
-                    target.height,
-                    &rt,
-                    time_secs as f32,
-                )
-                .map_err(|e| e.to_string())?;
-        }
-        other => return Err(format!("unknown theme: {other}")),
+    let values = config.theme_values(package.meta);
+    let mut runtime = SceneRuntime::new(
+        package.as_ref(),
+        &values,
+        seed,
+        logical_w,
+        logical_h,
+        1.0,
+        3.0,
+    );
+    runtime.apply(ThemeEvent::Icons {
+        visible: true,
+        rects: icons,
+    });
+    for i in 0..((time_secs * 30.0) as usize) {
+        runtime.step(1.0 / 30.0, i as f64 / 30.0);
     }
+    runtime
+        .render(&mut renderer, &gpu, &target, package.as_ref(), time_secs)
+        .map_err(|e| e.to_string())?;
     let pixels = target.read_rgba(&gpu).map_err(|e| e.to_string())?;
     if let Some(parent) = out.parent() {
         if !parent.as_os_str().is_empty() {
@@ -143,6 +95,5 @@ fn render_still(
     }
     image::save_buffer(out, &pixels, width, height, image::ColorType::Rgba8)
         .map_err(|e| e.to_string())?;
-    let _ = theme;
     Ok(())
 }

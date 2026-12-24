@@ -15,6 +15,7 @@ members = [
     "crates/ui/settings-ui",
     "crates/core/share",
     "crates/core/assets",
+    "crates/core/theme-pack",
     "crates/app",
 ]
 
@@ -39,6 +40,7 @@ islet-platform-linux = { path = "crates/platform/platform-linux" }
 islet-settings-ui = { path = "crates/ui/settings-ui" }
 islet-share = { path = "crates/core/share" }
 islet-assets = { path = "crates/core/assets" }
+islet-theme-pack = { path = "crates/core/theme-pack" }
 
 # External crates currently used by the workspace
 bytemuck = { version = "1", features = ["derive"] }
@@ -46,6 +48,7 @@ ctrlc = "3"
 gpui-kit = "1.1.0"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 memmap2 = "0.9"
+naga = { version = "30", features = ["wgsl-in"] }
 pollster = "1.0"
 raw-window-handle = "0.6"
 serde = { version = "1", features = ["derive"] }

@@ -3715,6 +3715,7 @@ dependencies = [
  "islet-settings-ui",
  "islet-share",
  "islet-theme-greenfield",
+ "islet-theme-pack",
  "islet-theme-sunrise",
  "raw-window-handle",
  "resvg",
@@ -3750,8 +3751,6 @@ name = "islet-i18n"
 version = "0.1.0"
 dependencies = [
  "islet-protocol",
- "islet-theme-greenfield",
- "islet-theme-sunrise",
  "serde",
  "serde_json",
 ]
@@ -3832,8 +3831,7 @@ dependencies = [
  "islet-i18n",
  "islet-platform-api",
  "islet-protocol",
- "islet-theme-greenfield",
- "islet-theme-sunrise",
+ "islet-theme-pack",
 ]
 
 [[package]]
@@ -3852,6 +3850,19 @@ version = "0.1.0"
 dependencies = [
  "islet-protocol",
  "islet-scene-core",
+]
+
+[[package]]
+name = "islet-theme-pack"
+version = "0.1.0"
+dependencies = [
+ "islet-i18n",
+ "islet-protocol",
+ "islet-scene-core",
+ "naga 30.0.2",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

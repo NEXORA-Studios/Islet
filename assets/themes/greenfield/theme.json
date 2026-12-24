@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "id": "greenfield",
+  "engine": "greenfield",
+  "name": {
+    "zh-CN": "青野",
+    "en": "Greenfield"
+  },
+  "description": {
+    "zh-CN": "图标落在柔软的云团里，草叶与云影在风中轻轻摆动。",
+    "en": "Your icons rest inside soft clouds while grass and cloud shadows sway in the breeze."
+  },
+  "adaptive": true,
+  "default_seed": 7,
+  "shader": "shader.wgsl",
+  "preview": "preview.png",
+  "field": {
+    "sigma_key": "sigma",
+    "sigma_default": 72.0,
+    "warp_key": null,
+    "warp_default": 40.0
+  },
+  "groups": [
+    {
+      "name": {
+        "zh-CN": "图标周围",
+        "en": "Around icons"
+      },
+      "params": [
+        {
+          "key": "sigma",
+          "type": "slider",
+          "label": {
+            "zh-CN": "云团范围",
+            "en": "Cloud spread"
+          },
+          "hint": {
+            "zh-CN": "图标所在的云团向外延伸多大",
+            "en": "How far the clouds around your icons reach out"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 40.0,
+          "max": 200.0,
+          "step": 1.0,
+          "default": 72.0,
+          "format": "number"
+        }
+      ]
+    },
+    {
+      "name": {
+        "zh-CN": "云与风",
+        "en": "Clouds & wind"
+      },
+      "params": [
+        {
+          "key": "cover",
+          "type": "slider",
+          "label": {
+            "zh-CN": "天空云量",
+            "en": "Sky clouds"
+          },
+          "hint": {
+            "zh-CN": "草地上空零星飘浮的小云数量",
+            "en": "How many small clouds drift across the open sky"
+          },
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.3,
+          "format": "percent"
+        },
+        {
+          "key": "flow",
+          "type": "slider",
+          "label": {
+            "zh-CN": "风速倍率",
+            "en": "Wind speed"
+          },
+          "hint": {
+            "zh-CN": "云飘移、鼓起与呼吸的快慢",
+            "en": "How fast clouds drift, billow and breathe"
+          },
+          "min": 0.0,
+          "max": 3.0,
+          "step": 0.05,
+          "default": 1.0,
+          "format": "times"
+        }
+      ]
+    },
+    {
+      "name": {
+        "zh-CN": "角色",
+        "en": "Characters"
+      },
+      "params": [
+        {
+          "key": "showBoy",
+          "type": "options",
+          "label": {
+            "zh-CN": "放风筝的男孩",
+            "en": "Boy with kite"
+          },
+          "hint": {
+            "zh-CN": "显示草地上的男孩和他的风筝",
+            "en": "Show the boy and his kite on the greenfield"
+          },
+          "options": [
+            {
+              "zh-CN": "隐藏",
+              "en": "Hide"
+            },
+            {
+              "zh-CN": "显示",
+              "en": "Show"
+            }
+          ],
+          "default": 1
+        },
+        {
+          "key": "showCat",
+          "type": "options",
+          "label": {
+            "zh-CN": "黑猫",
+            "en": "Black cat"
+          },
+          "hint": {
+            "zh-CN": "显示躺在草地上的小黑猫",
+            "en": "Show the little black cat resting on the grass"
+          },
+          "options": [
+            {
+              "zh-CN": "隐藏",
+              "en": "Hide"
+            },
+            {
+              "zh-CN": "显示",
+              "en": "Show"
+            }
+          ],
+          "default": 1
+        }
+      ]
+    }
+  ]
+}

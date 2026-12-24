@@ -1,35 +1,74 @@
 use serde::{Deserialize, Serialize};
 
-/// The two themes implemented in the first release.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ThemeId {
-    Sunrise,
-    Greenfield,
+use std::collections::HashSet;
+use std::sync::{Mutex, OnceLock};
+
+fn intern_theme_id(value: &str) -> &'static str {
+    static INTERNED: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
+    let interner = INTERNED.get_or_init(|| Mutex::new(HashSet::new()));
+    let mut interner = interner.lock().expect("theme id interner poisoned");
+    if let Some(existing) = interner.get(value) {
+        return existing;
+    }
+    let leaked: &'static str = Box::leak(value.to_string().into_boxed_str());
+    interner.insert(leaked);
+    leaked
 }
 
-impl ThemeId {
-    pub const ALL: [ThemeId; 2] = [ThemeId::Sunrise, ThemeId::Greenfield];
+/// A theme identifier.
+///
+/// Built-in themes use the constants [`ThemeId::SUNRISE`] and [`ThemeId::GREENFIELD`].
+/// User theme packages use any validated package id; ids are interned so `ThemeId` stays
+/// small and `Copy` while persisting as a plain JSON string.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ThemeId(&'static str);
 
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            ThemeId::Sunrise => "sunrise",
-            ThemeId::Greenfield => "greenfield",
-        }
+impl ThemeId {
+    pub const SUNRISE: Self = Self("sunrise");
+    pub const GREENFIELD: Self = Self("greenfield");
+
+    /// Construct an id from a `'static` string (available to const contexts).
+    pub const fn from_static(id: &'static str) -> Self {
+        Self(id)
+    }
+
+    /// Intern an arbitrary package id.
+    pub fn new(id: &str) -> Self {
+        Self(intern_theme_id(id))
+    }
+
+    pub fn as_str(self) -> &'static str {
+        self.0
+    }
+
+    /// Validate an id suitable for a theme package directory and config key.
+    pub fn is_valid_package_id(value: &str) -> bool {
+        !value.is_empty()
+            && value.len() <= 64
+            && value.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+            })
+            && value
+                .bytes()
+                .next()
+                .map(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                .unwrap_or(false)
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "sunrise" => Some(ThemeId::Sunrise),
-            "greenfield" => Some(ThemeId::Greenfield),
-            _ => None,
-        }
+        Self::is_valid_package_id(value).then(|| Self::new(value))
+    }
+}
+
+impl Default for ThemeId {
+    fn default() -> Self {
+        Self::SUNRISE
     }
 }
 
 impl std::fmt::Display for ThemeId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
+        f.write_str(self.0)
     }
 }
 
@@ -37,7 +76,50 @@ impl std::str::FromStr for ThemeId {
     type Err = String;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        ThemeId::parse(s).ok_or_else(|| format!("unknown theme id: {s}"))
+        Self::parse(s).ok_or_else(|| format!("invalid theme id: {s}"))
+    }
+}
+
+impl Serialize for ThemeId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for ThemeId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Self::parse(&value)
+            .ok_or_else(|| serde::de::Error::custom(format!("invalid theme id: {value}")))
+    }
+}
+
+/// The rendering/runtime engine a theme package is built on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeEngine {
+    Sunrise,
+    Greenfield,
+    #[default]
+    Generic,
+}
+
+impl ThemeEngine {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sunrise => "sunrise",
+            Self::Greenfield => "greenfield",
+            Self::Generic => "generic",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "sunrise" => Some(Self::Sunrise),
+            "greenfield" => Some(Self::Greenfield),
+            "generic" => Some(Self::Generic),
+            _ => None,
+        }
     }
 }
 
@@ -177,10 +259,31 @@ pub struct ParamGroup {
     pub soon_keys: &'static [&'static str],
 }
 
+/// Where a theme package comes from; used for the badge shown in settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeSource {
+    Builtin,
+    Community,
+    #[default]
+    Custom,
+}
+
+impl ThemeSource {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Builtin => "builtin",
+            Self::Community => "community",
+            Self::Custom => "custom",
+        }
+    }
+}
+
 /// Static metadata for a theme (all user-facing text lives behind i18n keys).
 #[derive(Clone, Copy, Debug)]
 pub struct ThemeMeta {
     pub id: ThemeId,
+    pub source: ThemeSource,
     pub name_key: &'static str,
     pub desc_key: &'static str,
     /// Whether the theme exposes an "adaptive / fit to icons" switch.
@@ -192,5 +295,28 @@ impl ThemeMeta {
     /// Iterate over every configurable parameter in group order.
     pub fn params(&self) -> impl Iterator<Item = &'static ParamSpec> {
         self.groups.iter().flat_map(|g| g.params.iter())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn theme_ids_validate_intern_and_serialize() {
+        assert!(ThemeId::is_valid_package_id("my-theme_2.0"));
+        assert!(!ThemeId::is_valid_package_id(""));
+        assert!(!ThemeId::is_valid_package_id("Upper"));
+        assert!(!ThemeId::is_valid_package_id("../bad"));
+        let id = ThemeId::parse("custom-sky").unwrap();
+        assert_eq!(id.as_str(), "custom-sky");
+        assert_eq!(ThemeId::parse("custom-sky"), Some(id));
+        let json = serde_json::to_string(&id).unwrap();
+        assert_eq!(json, "\"custom-sky\"");
+        let back: ThemeId = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, id);
+        assert!(serde_json::from_str::<ThemeId>("\"BAD ID\"").is_err());
+        assert_eq!(ThemeEngine::parse("generic"), Some(ThemeEngine::Generic));
+        assert_eq!(ThemeEngine::parse("unknown"), None);
     }
 }

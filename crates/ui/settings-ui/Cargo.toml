@@ -10,5 +10,4 @@ islet-i18n.workspace = true
 islet-platform-api.workspace = true
 
 [dev-dependencies]
-islet-theme-sunrise.workspace = true
-islet-theme-greenfield.workspace = true
+islet-theme-pack.workspace = true

@@ -8,7 +8,3 @@ license.workspace = true
 islet-protocol.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-
-[dev-dependencies]
-islet-theme-sunrise.workspace = true
-islet-theme-greenfield.workspace = true

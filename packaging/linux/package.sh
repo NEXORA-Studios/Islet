@@ -113,6 +113,10 @@ stage_system_root() {
     copy_plugin_payload "$root/usr/share/plasma/wallpapers/$PLUGIN_ID"
     install -Dm644 "$ROOT/LICENSE" "$root/usr/share/doc/$APP_ID/copyright"
     install -Dm644 "$ROOT/README.md" "$root/usr/share/doc/$APP_ID/README.md"
+    install -Dm644 "$ROOT/docs/theme-packages.md" "$root/usr/share/doc/$APP_ID/theme-packages.md"
+    mkdir -p "$root/usr/share/doc/$APP_ID/theme-template"
+    cp "$ROOT/assets/theme-template/theme.json" "$root/usr/share/doc/$APP_ID/theme-template/"
+    cp "$ROOT/assets/theme-template/shader.wgsl" "$root/usr/share/doc/$APP_ID/theme-template/"
 }
 
 # ---------- portable tarball ----------
@@ -123,6 +127,9 @@ install -Dm644 "$ROOT/packaging/linux/$APP_ID.desktop" \
 copy_icons "$APP_STAGE/share"
 install -Dm644 "$ROOT/LICENSE" "$APP_STAGE/LICENSES/Proprietary.txt"
 install -Dm644 "$ROOT/README.md" "$APP_STAGE/README.md"
+install -Dm644 "$ROOT/docs/theme-packages.md" "$APP_STAGE/theme-packages.md"
+install -Dm644 "$ROOT/assets/theme-template/theme.json" "$APP_STAGE/theme-template/theme.json"
+install -Dm644 "$ROOT/assets/theme-template/shader.wgsl" "$APP_STAGE/theme-template/shader.wgsl"
 install -Dm755 "$ROOT/packaging/linux/install.sh" "$APP_STAGE/install.sh"
 install -Dm755 "$ROOT/packaging/linux/uninstall.sh" "$APP_STAGE/uninstall.sh"
 copy_plugin_payload "$APP_STAGE/share/plasma/wallpapers/$PLUGIN_ID"
@@ -161,7 +168,7 @@ Depends: libc6, libgcc-s1, libstdc++6, libfontconfig1, libfreetype6, libwayland-
 Description: Live desktop landscape wallpaper for KDE Plasma
  Islet (栖屿) is a native Rust live-wallpaper app for KDE Plasma 6 desktops.
  Icons on the current screen shape the scene and update as they move. Includes
- two themes (Sunrise / Greenfield), a native settings window, tray icon, and
+ four themes (Sunrise, Greenfield, Rainforest, Maple), a native settings window, tray icon, and
  a KDE Plasma wallpaper plugin bridge.
 CONTROL
     DEB_FILE="$OUT/islet_${VERSION}_${DEB_ARCH}.deb"
@@ -194,7 +201,7 @@ Requires: libc.so.6()(64bit), libgcc_s.so.1()(64bit), libstdc++.so.6()(64bit), l
 %description
 Islet (栖屿) is a native Rust live-wallpaper app for KDE Plasma 6 desktops.
 Icons on the current screen shape the scene and update as they move. Includes
-two themes (Sunrise / Greenfield), a native settings window, tray icon, and
+four themes (Sunrise, Greenfield, Rainforest, Maple), a native settings window, tray icon, and
 a KDE Plasma wallpaper plugin bridge.
 %prep
 %install

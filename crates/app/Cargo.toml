@@ -24,6 +24,7 @@ islet-render.workspace = true
 islet-scene-core.workspace = true
 islet-settings-ui.workspace = true
 islet-share.workspace = true
+islet-theme-pack.workspace = true
 islet-theme-sunrise.workspace = true
 islet-theme-greenfield.workspace = true
 raw-window-handle.workspace = true

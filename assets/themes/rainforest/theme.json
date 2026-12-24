@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "id": "rainforest",
+  "engine": "generic",
+  "name": {
+    "zh-CN": "雨林",
+    "en": "Rainforest"
+  },
+  "description": {
+    "zh-CN": "图标落在林间空草坪上，四周生长着高低错落、形态各异的雨林树木与花草。",
+    "en": "Your icons rest on a grassy clearing surrounded by a rich layered rainforest of varied trees and plants."
+  },
+  "adaptive": true,
+  "default_seed": 61,
+  "shader": "shader.wgsl",
+  "preview": "preview.png",
+  "field": {
+    "sigma_key": "sigma",
+    "sigma_default": 110.0,
+    "warp_key": "warp",
+    "warp_default": 36.0
+  },
+  "groups": [
+    {
+      "name": {
+        "zh-CN": "草坪",
+        "en": "Clearing"
+      },
+      "params": [
+        {
+          "key": "sigma",
+          "type": "slider",
+          "label": {
+            "zh-CN": "草坪范围",
+            "en": "Clearing size"
+          },
+          "hint": {
+            "zh-CN": "图标周围留空的草坪范围",
+            "en": "Size of the open lawn around your icons"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 40.0,
+          "max": 220.0,
+          "step": 1.0,
+          "default": 110.0,
+          "format": "number"
+        },
+        {
+          "key": "warp",
+          "type": "slider",
+          "label": {
+            "zh-CN": "草坪弯曲",
+            "en": "Edge warp"
+          },
+          "hint": {
+            "zh-CN": "草坪边缘的蜿蜒程度",
+            "en": "Waviness of the clearing edge"
+          },
+          "min": 0.0,
+          "max": 80.0,
+          "step": 1.0,
+          "default": 36.0,
+          "format": "number"
+        }
+      ]
+    },
+    {
+      "name": {
+        "zh-CN": "雨林",
+        "en": "Rainforest"
+      },
+      "params": [
+        {
+          "key": "density",
+          "type": "slider",
+          "label": {
+            "zh-CN": "树木密度",
+            "en": "Tree density"
+          },
+          "hint": {
+            "zh-CN": "雨林树木的茂密程度",
+            "en": "How dense the rainforest trees are"
+          },
+          "min": 0.2,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.92,
+          "format": "percent"
+        },
+        {
+          "key": "sun",
+          "type": "slider",
+          "label": {
+            "zh-CN": "林间阳光",
+            "en": "Sunlight"
+          },
+          "hint": {
+            "zh-CN": "穿过树冠的阳光和草地光斑",
+            "en": "Sunbeams and dappled light through the canopy"
+          },
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.55,
+          "format": "percent"
+        },
+        {
+          "key": "bloom",
+          "type": "slider",
+          "label": {
+            "zh-CN": "花朵",
+            "en": "Flowers"
+          },
+          "hint": {
+            "zh-CN": "灌木与树冠间点缀的热带花朵",
+            "en": "Tropical flowers scattered among shrubs and canopies"
+          },
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.5,
+          "format": "percent"
+        },
+        {
+          "key": "wind",
+          "type": "slider",
+          "label": {
+            "zh-CN": "微风",
+            "en": "Breeze"
+          },
+          "hint": {
+            "zh-CN": "树冠随风轻轻摇晃的幅度",
+            "en": "How much the treetops sway in the breeze"
+          },
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.05,
+          "default": 0.8,
+          "format": "times"
+        }
+      ]
+    }
+  ]
+}

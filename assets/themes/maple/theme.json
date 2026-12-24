@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "id": "maple",
+  "engine": "generic",
+  "name": {
+    "zh-CN": "枫林",
+    "en": "Maple"
+  },
+  "description": {
+    "zh-CN": "浅米色纸面上散落着粉橘、赭黄与雾蓝的秋日枫林，图标所在处留出一片安静的林间空地。",
+    "en": "A soft autumn maple grove of coral, ochre and misty blue drifts across warm paper, leaving a quiet clearing around your icons."
+  },
+  "adaptive": true,
+  "default_seed": 73,
+  "shader": "shader.wgsl",
+  "preview": "preview.png",
+  "field": {
+    "sigma_key": "sigma",
+    "sigma_default": 104.0,
+    "warp_key": "warp",
+    "warp_default": 34.0
+  },
+  "groups": [
+    {
+      "name": {
+        "zh-CN": "林间空地",
+        "en": "Clearing"
+      },
+      "params": [
+        {
+          "key": "sigma",
+          "type": "slider",
+          "label": {
+            "zh-CN": "空地范围",
+            "en": "Clearing size"
+          },
+          "hint": {
+            "zh-CN": "图标周围留空的林间草地范围",
+            "en": "Size of the open clearing around your icons"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 40.0,
+          "max": 220.0,
+          "step": 1.0,
+          "default": 104.0,
+          "format": "number"
+        },
+        {
+          "key": "warp",
+          "type": "slider",
+          "label": {
+            "zh-CN": "空地弯曲",
+            "en": "Edge warp"
+          },
+          "hint": {
+            "zh-CN": "空地边缘的蜿蜒程度",
+            "en": "Waviness of the clearing edge"
+          },
+          "min": 0.0,
+          "max": 80.0,
+          "step": 1.0,
+          "default": 34.0,
+          "format": "number"
+        }
+      ]
+    },
+    {
+      "name": {
+        "zh-CN": "秋林",
+        "en": "Autumn grove"
+      },
+      "params": [
+        {
+          "key": "density",
+          "type": "slider",
+          "label": {
+            "zh-CN": "树木密度",
+            "en": "Tree density"
+          },
+          "hint": {
+            "zh-CN": "枫林树木的疏密程度",
+            "en": "How densely the maple trees are scattered"
+          },
+          "min": 0.2,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.68,
+          "format": "percent"
+        },
+        {
+          "key": "wind",
+          "type": "slider",
+          "label": {
+            "zh-CN": "微风",
+            "en": "Breeze"
+          },
+          "hint": {
+            "zh-CN": "树冠和落叶随风轻摆的幅度",
+            "en": "How much crowns and falling leaves sway in the breeze"
+          },
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.05,
+          "default": 0.6,
+          "format": "times"
+        },
+        {
+          "key": "leaves",
+          "type": "slider",
+          "label": {
+            "zh-CN": "落叶",
+            "en": "Falling leaves"
+          },
+          "hint": {
+            "zh-CN": "林间飘落的小叶片数量",
+            "en": "Amount of little leaves drifting through the grove"
+          },
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.45,
+          "format": "percent"
+        }
+      ]
+    }
+  ]
+}

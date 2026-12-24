@@ -19,9 +19,11 @@ mod host;
 mod host_controller;
 mod preview_worker;
 mod process_lock;
+mod runtime;
 mod sample;
 mod settings;
 mod still;
+mod theme_registry;
 mod tray;
 use islet_theme_greenfield::GreenfieldRuntime;
 use islet_theme_sunrise::SunriseRuntime;
@@ -77,7 +79,7 @@ fn active_platform() -> (PlatformKind, Capabilities, &'static str) {
 
 fn print_capabilities() {
     let paths = Paths::current();
-    let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+    let metas = crate::theme_registry::metas();
     let loaded = load_config(&paths, &metas);
     let sys = system_languages();
     let effective = resolve_language(&loaded.config.language, &sys);
@@ -112,15 +114,15 @@ fn print_capabilities() {
 
 fn self_check() -> Result<Vec<String>, String> {
     let mut lines = Vec::new();
-    let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+    let metas = crate::theme_registry::metas();
 
     // 1. Config defaults and validation.
     let config = Config::default_for(&metas);
-    if config.theme != islet_protocol::ThemeId::Sunrise {
+    if config.theme != islet_protocol::ThemeId::SUNRISE {
         return Err("default theme is not sunrise".into());
     }
     if config
-        .seed_of(islet_protocol::ThemeId::Greenfield)
+        .seed_of(islet_protocol::ThemeId::GREENFIELD)
         .is_none()
     {
         return Err("greenfield theme state missing".into());
@@ -133,9 +135,9 @@ fn self_check() -> Result<Vec<String>, String> {
     if zh.product_name() != "栖屿" || en.product_name() != "Islet" {
         return Err("product names mismatch".into());
     }
-    if zh.theme_name(&islet_theme_sunrise::META) != "晨湾"
-        || en.theme_name(&islet_theme_sunrise::META) != "Sunrise"
-    {
+    let sunrise_meta = crate::theme_registry::meta(islet_protocol::ThemeId::SUNRISE)
+        .ok_or("sunrise theme package missing")?;
+    if zh.theme_name(sunrise_meta) != "晨湾" || en.theme_name(sunrise_meta) != "Sunrise" {
         return Err("theme names mismatch".into());
     }
     lines.push(format!(
@@ -236,14 +238,11 @@ fn self_check() -> Result<Vec<String>, String> {
 
     // 7. Settings view-model.
     let cards = islet_settings_ui::theme_cards(&metas, config.theme, &zh);
-    if cards.len() != 2 {
-        return Err("expected two theme cards".into());
+    if cards.len() < 2 {
+        return Err("expected the two built-in theme cards".into());
     }
-    let groups = islet_settings_ui::param_groups(
-        &islet_theme_sunrise::META,
-        &config.theme_values(&islet_theme_sunrise::META),
-        &zh,
-    );
+    let groups =
+        islet_settings_ui::param_groups(sunrise_meta, &config.theme_values(sunrise_meta), &zh);
     if groups.len() != 3 {
         return Err("expected three sunrise parameter groups".into());
     }

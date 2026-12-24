@@ -13,6 +13,7 @@ pub struct Paths {
     pub log_dir: PathBuf,
     pub cache_dir: PathBuf,
     pub pictures_dir: PathBuf,
+    pub themes_dir: PathBuf,
 }
 
 fn env_path(name: &str) -> Option<PathBuf> {
@@ -58,6 +59,7 @@ impl Paths {
                     log_dir: local.join(APP_DIR).join("logs"),
                     cache_dir: local.join(APP_DIR).join("cache"),
                     pictures_dir: pictures.join(APP_DIR),
+                    themes_dir: local.join(APP_DIR).join("themes"),
                 }
             }
             "macos" => Self {
@@ -68,6 +70,11 @@ impl Paths {
                 log_dir: home_dir.join("Library").join("Logs").join(APP_DIR),
                 cache_dir: home_dir.join("Library").join("Caches").join(APP_DIR),
                 pictures_dir: home_dir.join("Pictures").join(APP_DIR),
+                themes_dir: home_dir
+                    .join("Library")
+                    .join("Application Support")
+                    .join(APP_DIR)
+                    .join("themes"),
             },
             _ => {
                 let config = env_path_or("XDG_CONFIG_HOME", env, || home_dir.join(".config"));
@@ -75,6 +82,9 @@ impl Paths {
                     home_dir.join(".local").join("state")
                 });
                 let cache = env_path_or("XDG_CACHE_HOME", env, || home_dir.join(".cache"));
+                let data = env_path_or("XDG_DATA_HOME", env, || {
+                    home_dir.join(".local").join("share")
+                });
                 let pictures = env_path_or("XDG_PICTURES_DIR", env, || home_dir.join("Pictures"));
                 // On Linux the app owns a subdirectory inside each XDG root except for
                 // state/pictures where we keep everything under the app name.
@@ -83,6 +93,7 @@ impl Paths {
                     log_dir: state.join(APP_DIR.to_lowercase()).join("logs"),
                     cache_dir: cache.join(APP_DIR.to_lowercase()),
                     pictures_dir: pictures.join(APP_DIR),
+                    themes_dir: data.join(APP_DIR.to_lowercase()).join("themes"),
                 }
             }
         }
@@ -95,6 +106,7 @@ impl Paths {
             log_dir: root.join("logs"),
             cache_dir: root.join("cache"),
             pictures_dir: root.join("pictures"),
+            themes_dir: root.join("themes"),
         }
     }
 
@@ -188,6 +200,7 @@ mod tests {
                 "XDG_CONFIG_HOME" => Some(PathBuf::from("/tmp/cfg")),
                 "XDG_STATE_HOME" => Some(PathBuf::from("/tmp/state")),
                 "XDG_CACHE_HOME" => Some(PathBuf::from("/tmp/cache")),
+                "XDG_DATA_HOME" => Some(PathBuf::from("/tmp/data")),
                 "XDG_PICTURES_DIR" => Some(PathBuf::from("/tmp/pics")),
                 _ => None,
             }
@@ -197,6 +210,7 @@ mod tests {
         assert_eq!(paths.log_dir, PathBuf::from("/tmp/state/islet/logs"));
         assert_eq!(paths.cache_dir, PathBuf::from("/tmp/cache/islet"));
         assert_eq!(paths.pictures_dir, PathBuf::from("/tmp/pics/Islet"));
+        assert_eq!(paths.themes_dir, PathBuf::from("/tmp/data/islet/themes"));
     }
 
     #[test]

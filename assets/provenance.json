@@ -49,6 +49,104 @@
       "license": "proprietary",
       "created": "2026-12-24",
       "sha256": "1441eda5acbbd4897494f47ed8a1829957b162e06207f10dac6ed1617d0c0604"
+    },
+    "themes/sunrise/theme.json": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "6803fb59e6d27a714c44fb76e8ad4e3115792de765935f06ed3bb25012fd9d74"
+    },
+    "themes/sunrise/shader.wgsl": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "19996aa562e1800848748aac6505d04eec578747df50512c9e700a535f6870db"
+    },
+    "themes/sunrise/preview.png": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "0bfbb3f596a80e4b2be05226f27e975582e280b806a9f6def64b32edfede397c"
+    },
+    "themes/greenfield/theme.json": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "670e340aa0d7589813690ed63cdfb6cbad0a1d6a43f39996d16afdea1fe63f50"
+    },
+    "themes/greenfield/shader.wgsl": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "7097d023162dcbe07612a02e9ce5087c30a3ccd42e5a18be005a0d7bb1d593d6"
+    },
+    "themes/greenfield/preview.png": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "1441eda5acbbd4897494f47ed8a1829957b162e06207f10dac6ed1617d0c0604"
+    },
+    "theme-template/theme.json": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "f4199e9f4bd61c28ab515c6707a2aad97c34ffd35f6327c038b5a5bc6108ff0b"
+    },
+    "theme-template/shader.wgsl": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "fb6d503d07e7c863c4f626cfbf8ad80b648e27dbf4e12c642f5308af9c7fe2e8"
+    },
+    "themes/rainforest/theme.json": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "ab4ff64b242c29e460cde88d0c242484ea51611f2d9300a0ccfe2cddfd86d071"
+    },
+    "themes/rainforest/shader.wgsl": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "6578e96c7539e346a15bac16e73b8c009f85ad9366913051880586f11306b835"
+    },
+    "themes/rainforest/preview.png": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-24",
+      "sha256": "95edbd7593da9f1da504874d8c90f0c1ba5eed48dc3c3ca509a6ae879d2da05d"
+    },
+    "themes/maple/theme.json": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-25",
+      "sha256": "0695bd387ef698c7928505c69d45457ca5ee87255aaeaf4ecb520403b578c6b7"
+    },
+    "themes/maple/shader.wgsl": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-25",
+      "sha256": "de1cf5e287fad3e33af8ffc221d17684316e60348d24353ab1c71d34946752fb"
+    },
+    "themes/maple/preview.png": {
+      "author": "Islet project",
+      "source": "original theme package for Islet / 栖屿",
+      "license": "proprietary",
+      "created": "2026-12-25",
+      "sha256": "4217244938f6e5307b995a1a8b21b4b8b45352df1eb39f401c1807257644a7de"
     }
   }
 }

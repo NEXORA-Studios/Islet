@@ -11,7 +11,7 @@ pub mod scene;
 pub mod sunrise_sim;
 
 pub use gpu::{Gpu, OffscreenTarget, RenderError};
-pub use scene::SceneRenderer;
+pub use scene::{GenericUniforms, RenderRuntime, RenderTheme, SceneRenderer};
 pub use sunrise_sim::{SunriseExtras, SunriseSim};
 
 use islet_protocol::IconRect;

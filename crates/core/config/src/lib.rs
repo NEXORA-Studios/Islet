@@ -42,7 +42,7 @@ impl Default for WindowConfig {
 }
 
 fn default_theme() -> ThemeId {
-    ThemeId::Sunrise
+    ThemeId::SUNRISE
 }
 
 fn default_language() -> String {
@@ -83,7 +83,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             version: CONFIG_VERSION,
-            theme: ThemeId::Sunrise,
+            theme: ThemeId::SUNRISE,
             themes: BTreeMap::new(),
             language: default_language(),
             appearance: Appearance::System,
@@ -170,7 +170,7 @@ impl Config {
         self.themes = themes;
 
         if !metas.iter().any(|m| m.id == self.theme) {
-            self.theme = metas.first().map(|m| m.id).unwrap_or(ThemeId::Sunrise);
+            self.theme = metas.first().map(|m| m.id).unwrap_or(ThemeId::SUNRISE);
         }
         self.language = normalize_language(&self.language);
         self.window.settings_w = self.window.settings_w.clamp(960, 10_000);
@@ -345,7 +345,7 @@ mod tests {
     fn default_config_has_both_themes_and_defaults() {
         let config = Config::default_for(&metas());
         assert_eq!(config.version, CONFIG_VERSION);
-        assert_eq!(config.theme, ThemeId::Sunrise);
+        assert_eq!(config.theme, ThemeId::SUNRISE);
         assert_eq!(config.language, "auto");
         assert_eq!(config.icon_source, IconSourceMode::Auto);
         assert_eq!(
@@ -355,11 +355,11 @@ mod tests {
                 settings_h: 780
             }
         );
-        let sunrise = config.theme_state(ThemeId::Sunrise).unwrap();
+        let sunrise = config.theme_state(ThemeId::SUNRISE).unwrap();
         assert_eq!(sunrise.seed, 0);
         assert_eq!(sunrise.params.get("sigma"), Some(&128.0));
         assert_eq!(sunrise.params.get("birds"), Some(&3.0));
-        let greenfield = config.theme_state(ThemeId::Greenfield).unwrap();
+        let greenfield = config.theme_state(ThemeId::GREENFIELD).unwrap();
         assert_eq!(greenfield.params.get("sigma"), Some(&72.0));
         assert_eq!(greenfield.params.get("cover"), Some(&0.3));
         assert_eq!(greenfield.params.get("adaptive"), Some(&1.0));
@@ -371,10 +371,10 @@ mod tests {
         let root = temp_root();
         let paths = Paths::under_root(&root);
         let mut config = Config::default_for(&metas());
-        config.theme = ThemeId::Greenfield;
+        config.theme = ThemeId::GREENFIELD;
         config.language = "en".into();
         config.autostart = true;
-        config.set_seed(ThemeId::Greenfield, 424242);
+        config.set_seed(ThemeId::GREENFIELD, 424242);
         let greenfield_meta = &islet_theme_greenfield::META;
         let mut values = config.theme_values(greenfield_meta);
         values.set("sigma", 133.0).unwrap();
@@ -389,12 +389,12 @@ mod tests {
 
         let loaded = load_config(&paths, &metas());
         assert_eq!(loaded.outcome, LoadOutcome::Loaded);
-        assert_eq!(loaded.config.theme, ThemeId::Greenfield);
-        assert_eq!(loaded.config.seed_of(ThemeId::Greenfield), Some(424242));
+        assert_eq!(loaded.config.theme, ThemeId::GREENFIELD);
+        assert_eq!(loaded.config.seed_of(ThemeId::GREENFIELD), Some(424242));
         assert_eq!(
             loaded
                 .config
-                .theme_state(ThemeId::Greenfield)
+                .theme_state(ThemeId::GREENFIELD)
                 .unwrap()
                 .params
                 .get("sigma"),
@@ -403,7 +403,7 @@ mod tests {
         assert_eq!(
             loaded
                 .config
-                .theme_state(ThemeId::Greenfield)
+                .theme_state(ThemeId::GREENFIELD)
                 .unwrap()
                 .params
                 .get("cover"),
@@ -412,7 +412,7 @@ mod tests {
         assert_eq!(
             loaded
                 .config
-                .theme_state(ThemeId::Greenfield)
+                .theme_state(ThemeId::GREENFIELD)
                 .unwrap()
                 .params
                 .get("showCat"),
@@ -428,7 +428,7 @@ mod tests {
         let paths = Paths::under_root(&root);
         let loaded = load_config(&paths, &metas());
         assert_eq!(loaded.outcome, LoadOutcome::NewDefault);
-        assert_eq!(loaded.config.theme, ThemeId::Sunrise);
+        assert_eq!(loaded.config.theme, ThemeId::SUNRISE);
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -452,7 +452,7 @@ mod tests {
             other => panic!("unexpected outcome: {other:?}"),
         }
         assert!(!paths.config_file().exists());
-        assert_eq!(loaded.config.theme, ThemeId::Sunrise);
+        assert_eq!(loaded.config.theme, ThemeId::SUNRISE);
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -478,12 +478,12 @@ mod tests {
         assert_eq!(config.language, "auto");
         assert_eq!(config.icon_source, IconSourceMode::Grid);
         assert!(!config.themes.contains_key("ghost"));
-        let sunrise = config.theme_state(ThemeId::Sunrise).unwrap();
+        let sunrise = config.theme_state(ThemeId::SUNRISE).unwrap();
         assert_eq!(sunrise.seed, 5_000_000 % 1_000_000);
         assert_eq!(sunrise.params.get("sigma"), Some(&200.0));
         assert_eq!(sunrise.params.get("warp"), Some(&34.0));
         assert!(!sunrise.params.contains_key("unknown"));
-        let greenfield = config.theme_state(ThemeId::Greenfield).unwrap();
+        let greenfield = config.theme_state(ThemeId::GREENFIELD).unwrap();
         assert_eq!(greenfield.seed, 123456);
         assert_eq!(greenfield.params.get("cover"), Some(&0.0));
         assert_eq!(greenfield.params.get("flow"), Some(&3.0));

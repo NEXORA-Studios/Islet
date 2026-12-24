@@ -116,7 +116,7 @@ impl ThemeValues {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{ParamGroup, ThemeId, ValueFormat};
+    use crate::theme::{ParamGroup, ThemeId, ThemeSource, ValueFormat};
 
     static TEST_PARAMS: &[ParamSpec] = &[
         ParamSpec {
@@ -174,7 +174,8 @@ mod tests {
         soon_keys: &[],
     }];
     static META: ThemeMeta = ThemeMeta {
-        id: ThemeId::Greenfield,
+        id: ThemeId::GREENFIELD,
+        source: ThemeSource::Builtin,
         name_key: "name",
         desc_key: "desc",
         adaptive: true,
@@ -264,7 +265,8 @@ mod tests {
     #[test]
     fn non_adaptive_theme_has_no_adaptive_value() {
         static META2: ThemeMeta = ThemeMeta {
-            id: ThemeId::Sunrise,
+            id: ThemeId::SUNRISE,
+            source: ThemeSource::Builtin,
             name_key: "name",
             desc_key: "desc",
             adaptive: false,

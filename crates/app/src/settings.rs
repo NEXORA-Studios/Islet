@@ -26,26 +26,22 @@ use islet_config::{load_config, normalize_language, Appearance, Config, Paths};
 use islet_i18n::{system_languages, Translator};
 use islet_platform_api::{BlockedInfo, PlatformKind, PreviewIconState};
 use islet_protocol::{
-    normalize_seed, param_spec, IconRect, ParamKind, ThemeEvent, ThemeId, ThemeMeta, ThemeValues,
+    normalize_seed, param_spec, IconRect, ParamKind, ThemeId, ThemeMeta, ThemeValues,
 };
-use islet_render::{Gpu, OffscreenTarget, SceneRenderer, SunriseSim};
-use islet_scene_core::ThemeRuntime;
+use islet_render::{Gpu, OffscreenTarget, SceneRenderer};
 use islet_settings_ui::{
     autostart_banner, param_groups, preview_footer, theme_cards, ParamControl,
 };
 use islet_share::{
     default_file_name, sample_overlay, SampleGlyphKind, ShareKind, SAMPLE_APPS, SAMPLE_BADGES,
 };
-use islet_theme_greenfield::{GreenfieldRuntime, Viewport as GreenfieldViewport};
-use islet_theme_sunrise::{SunriseRuntime, Viewport as SunriseViewport};
 
 use crate::autostart;
 use crate::preview_worker::{PreviewCommand, PreviewOutput, PreviewWorker};
+use crate::runtime::SceneRuntime;
 use crate::sample::{default_anchor_icons, sample_icons};
 
 const PREVIEW_BOX_W: f32 = 306.0;
-const THUMB_BEACH: &[u8] = include_bytes!("../../../assets/thumbs/sunrise.png");
-const THUMB_MEADOW: &[u8] = include_bytes!("../../../assets/thumbs/greenfield.png");
 const RESET_ICON_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>"#;
 
 #[derive(Clone, Copy)]
@@ -138,14 +134,13 @@ enum SettingsTab {
 struct SettingsView {
     paths: Paths,
     config: Config,
-    metas: [&'static ThemeMeta; 2],
+    metas: Vec<&'static ThemeMeta>,
     translator: Translator,
     sys_langs: Vec<String>,
     preview_worker: Option<PreviewWorker>,
     preview_error: Option<String>,
     preview_image: Option<Arc<RenderImage>>,
-    sunrise_thumb: Option<Arc<RenderImage>>,
-    greenfield_thumb: Option<Arc<RenderImage>>,
+    preview_images: HashMap<ThemeId, Arc<RenderImage>>,
     preview_icons: Vec<IconRect>,
     preview_w: f32,
     preview_h: f32,
@@ -153,6 +148,8 @@ struct SettingsView {
     preview_state: PreviewIconState,
     preview_time: f64,
     last_layout_poll: Option<Instant>,
+    theme_fingerprint: u64,
+    last_theme_scan: Option<Instant>,
     dirty_since: Option<Instant>,
     _appearance_sub: Option<Subscription>,
     sliders: HashMap<&'static str, Entity<SliderState>>,
@@ -196,7 +193,7 @@ fn initial_preview_layout() -> (f32, f32, f64, Vec<IconRect>, PreviewIconState) 
 
 impl SettingsView {
     fn new(paths: Paths, cx: &mut Context<Self>) -> Self {
-        let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+        let metas = crate::theme_registry::metas();
         let loaded = load_config(&paths, &metas);
         let mut config = loaded.config;
         let mut autostart_warning = None;
@@ -209,12 +206,7 @@ impl SettingsView {
                 config.autostart = enabled;
             }
         }
-        if config.seed_of(ThemeId::Sunrise).unwrap_or(0) == 0 {
-            config.set_seed(ThemeId::Sunrise, 42);
-        }
-        if config.seed_of(ThemeId::Greenfield).unwrap_or(0) == 0 {
-            config.set_seed(ThemeId::Greenfield, 7);
-        }
+        crate::theme_registry::ensure_seeds(&mut config);
         let sys_langs = system_languages();
         let translator = Translator::for_setting(&config.language, &sys_langs);
         let appearance = config.appearance;
@@ -226,7 +218,7 @@ impl SettingsView {
         // their change events.
         let mut sliders: HashMap<&'static str, Entity<SliderState>> = HashMap::new();
         let mut slider_subs: Vec<Subscription> = Vec::new();
-        for meta in metas {
+        for meta in &metas {
             for spec in meta.params() {
                 if let ParamKind::Slider {
                     min,
@@ -266,8 +258,17 @@ impl SettingsView {
             preview_worker: None,
             preview_error: None,
             preview_image: None,
-            sunrise_thumb: decode_render_image(THUMB_BEACH),
-            greenfield_thumb: decode_render_image(THUMB_MEADOW),
+            preview_images: crate::theme_registry::current()
+                .packages()
+                .iter()
+                .filter_map(|package| {
+                    package
+                        .preview
+                        .as_deref()
+                        .and_then(decode_render_image)
+                        .map(|image| (package.id(), image))
+                })
+                .collect(),
             preview_icons,
             preview_w,
             preview_h,
@@ -275,6 +276,8 @@ impl SettingsView {
             preview_state,
             preview_time: 2.6,
             last_layout_poll: None,
+            theme_fingerprint: crate::theme_registry::fingerprint(),
+            last_theme_scan: None,
             dirty_since: None,
             _appearance_sub: None,
             sliders,
@@ -321,16 +324,19 @@ impl SettingsView {
     }
 
     fn active_meta(&self) -> &'static ThemeMeta {
-        match self.config.theme {
-            ThemeId::Sunrise => &islet_theme_sunrise::META,
-            ThemeId::Greenfield => &islet_theme_greenfield::META,
-        }
+        crate::theme_registry::meta(self.config.theme)
+            .or_else(|| self.metas.first().copied())
+            .expect("at least one built-in theme package must load")
     }
 
     fn active_values(&self) -> (ThemeValues, u32) {
         let meta = self.active_meta();
         let values = self.config.theme_values(meta);
-        let seed = self.config.seed_of(self.config.theme).unwrap_or(42);
+        let seed = self
+            .config
+            .seed_of(self.config.theme)
+            .or_else(|| crate::theme_registry::package(self.config.theme).map(|p| p.default_seed))
+            .unwrap_or(42);
         (values, seed)
     }
 
@@ -339,32 +345,12 @@ impl SettingsView {
         cx.notify();
     }
 
-    fn save_config_now(&mut self, cx: &mut Context<Self>) {
-        self.dirty_since = None;
-        if let Err(err) = self.config.save(&self.paths) {
-            self.status_error = Some(err.to_string());
-        }
-        self.saved_flash_until = Some(Instant::now() + Duration::from_millis(1600));
-        cx.notify();
-    }
-
-    fn send_preview_theme(&self) {
-        let meta = self.active_meta();
-        let values = self.config.theme_values(meta);
-        let seed = self.config.seed_of(meta.id).unwrap_or(42);
-        if let Some(worker) = &self.preview_worker {
-            worker.send(PreviewCommand::Theme {
-                theme: self.config.theme,
-                values,
-                seed,
-            });
-        }
-    }
-
     fn apply_param(&mut self, key: &str, value: f64, cx: &mut Context<Self>) {
         let meta = self.active_meta();
         let mut values = self.config.theme_values(meta);
         let Ok(valid) = values.set(key, value) else {
+            self.status_error = Some(format!("unknown parameter: {key}"));
+            cx.notify();
             return;
         };
         self.config.set_theme_values(meta, &values);
@@ -385,7 +371,9 @@ impl SettingsView {
     }
 
     fn switch_theme(&mut self, id: ThemeId, cx: &mut Context<Self>) {
-        if self.config.theme == id {
+        if crate::theme_registry::package(id).is_none() {
+            self.status_error = Some(format!("theme package '{id}' is not installed"));
+            cx.notify();
             return;
         }
         self.config.theme = id;
@@ -402,7 +390,7 @@ impl SettingsView {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.subsec_nanos() as u64 + d.as_secs() * 1_000_000)
             .unwrap_or(12345);
-        let seed = normalize_seed((nanos % 1_000_000) as u32);
+        let seed = normalize_seed(nanos as u32);
         self.config.set_seed(self.config.theme, seed);
         self.dirty_since = Some(Instant::now());
         if let Some(worker) = &self.preview_worker {
@@ -412,27 +400,15 @@ impl SettingsView {
     }
 
     fn set_language(&mut self, setting: &str, cx: &mut Context<Self>) {
-        let normalized = normalize_language(setting);
-        if self.config.language == normalized {
-            return;
-        }
-        self.config.language = normalized;
+        self.config.language = normalize_language(setting);
         self.translator = Translator::for_setting(&self.config.language, &self.sys_langs);
         self.mark_dirty(cx);
     }
 
     fn set_autostart(&mut self, enabled: bool, cx: &mut Context<Self>) {
         if let Some(service) = autostart::current_service() {
-            match service.set(enabled) {
-                Ok(()) => {
-                    self.status_error = None;
-                    self.autostart_warning = None;
-                }
-                Err(err) => {
-                    self.status_error = Some(err.to_string());
-                    cx.notify();
-                    return;
-                }
+            if let Err(err) = service.set(enabled) {
+                self.status_error = Some(err.to_string());
             }
         }
         self.config.autostart = enabled;
@@ -469,6 +445,7 @@ impl SettingsView {
             }
         }
         self.poll_desktop_icons();
+        self.poll_theme_folder(cx);
         if let Some(worker) = &self.preview_worker {
             match worker.try_recv_latest() {
                 Ok(Some(PreviewOutput::Frame {
@@ -488,41 +465,200 @@ impl SettingsView {
         cx.notify();
     }
 
-    fn poll_desktop_icons(&mut self) {
-        #[cfg(target_os = "linux")]
-        {
-            let due = self
-                .last_layout_poll
-                .map(|t| t.elapsed() >= Duration::from_millis(500))
-                .unwrap_or(true);
-            if !due {
-                return;
+    fn poll_theme_folder(&mut self, cx: &mut Context<Self>) {
+        let due = self
+            .last_theme_scan
+            .map(|at| at.elapsed() >= Duration::from_millis(700))
+            .unwrap_or(true);
+        if !due {
+            return;
+        }
+        self.last_theme_scan = Some(Instant::now());
+        let fingerprint = crate::theme_registry::fingerprint();
+        if fingerprint == self.theme_fingerprint {
+            return;
+        }
+        self.theme_fingerprint = fingerprint;
+        let registry = crate::theme_registry::reload();
+        self.refresh_theme_catalog(&registry, cx);
+    }
+
+    fn refresh_theme_catalog(
+        &mut self,
+        registry: &islet_theme_pack::ThemeRegistry,
+        cx: &mut Context<Self>,
+    ) {
+        let old_active = crate::theme_registry::meta(self.config.theme);
+        self.metas = registry.metas();
+        self.preview_images = registry
+            .packages()
+            .iter()
+            .filter_map(|package| {
+                package
+                    .preview
+                    .as_deref()
+                    .and_then(decode_render_image)
+                    .map(|image| (package.id(), image))
+            })
+            .collect();
+
+        // Fall back to the first available theme if the selected package disappeared.
+        let mut active_changed = false;
+        if !self.metas.iter().any(|meta| meta.id == self.config.theme) {
+            if let Some(fallback) = self.metas.first().copied() {
+                let missing = self.config.theme;
+                self.config.theme = fallback.id;
+                self.status_error = Some(format!(
+                    "主题包 '{}' 已被移除，已切换到 {}",
+                    missing,
+                    self.translator.theme_name(fallback)
+                ));
+                active_changed = true;
             }
-            self.last_layout_poll = Some(Instant::now());
-            if let Some(layout) = islet_platform_linux::plasma_positions::detect_layout() {
-                if (layout.logical_w as f32 - self.preview_w).abs() < 0.5
-                    && (layout.logical_h as f32 - self.preview_h).abs() < 0.5
+        }
+        crate::theme_registry::ensure_seeds(&mut self.config);
+        if let Some(meta) = self
+            .metas
+            .iter()
+            .copied()
+            .find(|meta| meta.id == self.config.theme)
+        {
+            let values = self.config.theme_values(meta);
+            self.config.set_theme_values(meta, &values);
+            if old_active
+                .map(|old| !std::ptr::eq(old, meta))
+                .unwrap_or(true)
+            {
+                active_changed = true;
+            }
+        }
+
+        // Rebuild slider entities and subscriptions for the new parameter catalog.
+        let mut sliders: HashMap<&'static str, Entity<SliderState>> = HashMap::new();
+        let mut slider_subs: Vec<Subscription> = Vec::new();
+        for meta in &self.metas {
+            for spec in meta.params() {
+                if let ParamKind::Slider {
+                    min,
+                    max,
+                    step,
+                    default,
+                    ..
+                } = &spec.kind
                 {
-                    let (next_icons, next_state) = if layout.icons.is_empty() {
-                        (
-                            default_anchor_icons(self.preview_w, self.preview_h),
-                            PreviewIconState::Grid,
-                        )
-                    } else {
-                        (
-                            layout.icons.clone(),
-                            PreviewIconState::Exact(layout.icons.len()),
-                        )
-                    };
-                    if next_icons != self.preview_icons {
-                        self.preview_icons = next_icons;
-                        self.preview_state = next_state;
-                        if let Some(worker) = &self.preview_worker {
-                            worker.send(PreviewCommand::Icons(self.preview_icons.clone()));
-                        }
-                    }
+                    let state = cx.new(|_| {
+                        SliderState::new()
+                            .min(*min as f32)
+                            .max(*max as f32)
+                            .step(*step as f32)
+                            .default_value(*default as f32)
+                    });
+                    let key = spec.key;
+                    let sub =
+                        cx.subscribe(&state, move |this: &mut Self, _, ev: &SliderEvent, cx| {
+                            let value = match ev {
+                                SliderEvent::Change(v) | SliderEvent::Release(v) => v.end() as f64,
+                            };
+                            this.apply_param(key, value, cx);
+                        });
+                    sliders.insert(key, state);
+                    slider_subs.push(sub);
                 }
             }
+        }
+        self.sliders = sliders;
+        self._slider_subs = slider_subs;
+
+        if active_changed {
+            self.preview_time = 2.6;
+            self.preview_error = None;
+            self.send_preview_theme();
+        }
+        self.mark_dirty(cx);
+    }
+
+    fn poll_desktop_icons(&mut self) {
+        let due = self
+            .last_layout_poll
+            .map(|at| at.elapsed() >= Duration::from_millis(500))
+            .unwrap_or(true);
+        if !due {
+            return;
+        }
+        self.last_layout_poll = Some(Instant::now());
+        #[cfg(target_os = "linux")]
+        if let Some(layout) = islet_platform_linux::plasma_positions::detect_layout() {
+            let w = layout.logical_w as f32;
+            let h = layout.logical_h as f32;
+            let scale = layout.scale;
+            let dims_changed = (w - self.preview_w).abs() >= 0.5
+                || (h - self.preview_h).abs() >= 0.5
+                || (scale - self.preview_scale).abs() > 1e-4;
+            if dims_changed {
+                self.preview_w = w;
+                self.preview_h = h;
+                self.preview_scale = scale;
+            }
+            let (next_icons, next_state) = if layout.icons.is_empty() {
+                (
+                    default_anchor_icons(self.preview_w, self.preview_h),
+                    PreviewIconState::Grid,
+                )
+            } else {
+                (
+                    layout.icons.clone(),
+                    PreviewIconState::Exact(layout.icons.len()),
+                )
+            };
+            if dims_changed {
+                self.preview_icons = next_icons;
+                self.preview_state = next_state;
+                let (values, seed) = self.active_values();
+                self.preview_time = 2.6;
+                self.preview_image = None;
+                self.preview_error = None;
+                self.preview_worker = Some(PreviewWorker::spawn(
+                    self.config.theme,
+                    values,
+                    seed,
+                    self.preview_icons.clone(),
+                    self.preview_w,
+                    self.preview_h,
+                    self.preview_scale,
+                ));
+            } else if next_icons != self.preview_icons {
+                self.preview_icons = next_icons;
+                self.preview_state = next_state;
+                if let Some(worker) = &self.preview_worker {
+                    worker.send(PreviewCommand::Icons(self.preview_icons.clone()));
+                }
+            }
+        }
+    }
+
+    fn save_config_now(&mut self, cx: &mut Context<Self>) {
+        self.dirty_since = None;
+        if let Err(err) = self.config.save(&self.paths) {
+            self.status_error = Some(err.to_string());
+        }
+        self.saved_flash_until = Some(Instant::now() + Duration::from_millis(1600));
+        cx.notify();
+    }
+
+    fn send_preview_theme(&self) {
+        let meta = self.active_meta();
+        let values = self.config.theme_values(meta);
+        let seed = self
+            .config
+            .seed_of(meta.id)
+            .or_else(|| crate::theme_registry::package(meta.id).map(|p| p.default_seed))
+            .unwrap_or(42);
+        if let Some(worker) = &self.preview_worker {
+            worker.send(PreviewCommand::Theme {
+                theme: self.config.theme,
+                values,
+                seed,
+            });
         }
     }
 
@@ -674,7 +810,7 @@ impl SettingsView {
                         div()
                             .text_size(px(11.0))
                             .text_color(pal.muted)
-                            .child(tr.t("ui.language_hint", &[])),
+                            .child(tr.t("ui.lang.auto", &[])),
                     ),
             )
             .child(lang_seg);
@@ -765,15 +901,16 @@ impl SettingsView {
             )
             .when_some(warning, |el, banner| el.child(banner));
 
-        // ---------- help block ----------
+        // ---------- FAQ / troubleshooting ----------
         let platform = PlatformKind::current();
-        let mut help_card = div()
+        let mut faq_article = div()
             .v_flex()
-            .w_full()
+            .flex_1()
+            .min_w(px(0.0))
             .gap(px(8.0))
-            .p(px(22.0))
-            .rounded(px(18.0))
-            .bg(pal.panel)
+            .p(px(14.0))
+            .rounded(px(12.0))
+            .bg(pal.panel2)
             .child(
                 div()
                     .text_size(px(13.0))
@@ -788,7 +925,7 @@ impl SettingsView {
             );
         match platform {
             PlatformKind::MacOS => {
-                help_card = help_card.child(
+                faq_article = faq_article.child(
                     div()
                         .text_size(px(12.0))
                         .text_color(pal.muted)
@@ -796,7 +933,7 @@ impl SettingsView {
                 );
             }
             PlatformKind::Windows => {
-                help_card = help_card
+                faq_article = faq_article
                     .child(
                         div()
                             .text_size(px(12.0))
@@ -814,7 +951,7 @@ impl SettingsView {
                     );
             }
             _ => {
-                help_card = help_card.child(
+                faq_article = faq_article.child(
                     div()
                         .text_size(px(12.0))
                         .text_color(pal.muted)
@@ -822,82 +959,84 @@ impl SettingsView {
                 );
             }
         }
+        let faq_section = div()
+            .h_flex()
+            .items_start()
+            .justify_between()
+            .gap(px(28.0))
+            .py(px(18.0))
+            .child(
+                div()
+                    .v_flex()
+                    .flex_none()
+                    .w(px(280.0))
+                    .gap(px(3.0))
+                    .child(
+                        div()
+                            .text_size(px(13.0))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(tr.t("ui.help.title", &[])),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(pal.muted)
+                            .child(tr.t("ui.help.subtitle", &[])),
+                    ),
+            )
+            .child(faq_article);
 
-        let divider = || div().h(px(1.0)).w_full().bg(pal.line);
-
-        // ---------- info block ----------
+        // ---------- about ----------
         let config_file_text = self.paths.config_file().display().to_string();
         let config_dir = self.paths.config_dir.clone();
         let log_dir = self.paths.log_dir.clone();
-        let info_card =
+        let about_section =
             div()
-                .v_flex()
-                .w_full()
-                .rounded(px(18.0))
-                .bg(pal.panel)
-                .px(px(28.0))
+                .h_flex()
+                .items_start()
+                .justify_between()
+                .gap(px(28.0))
+                .py(px(18.0))
                 .child(
                     div()
-                        .h_flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(24.0))
-                        .py(px(18.0))
+                        .v_flex()
+                        .flex_none()
+                        .w(px(280.0))
+                        .gap(px(3.0))
                         .child(
                             div()
-                                .v_flex()
-                                .flex_1()
-                                .min_w(px(0.0))
-                                .gap(px(3.0))
-                                .child(
-                                    div()
-                                        .text_size(px(13.0))
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .child(tr.product_name()),
-                                )
-                                .child(
-                                    div()
-                                        .text_size(px(11.0))
-                                        .text_color(pal.muted)
-                                        .child(tr.tagline()),
-                                ),
+                                .text_size(px(13.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(tr.t("ui.info.title", &[])),
                         )
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .text_color(pal.muted)
+                                .child(tr.tagline()),
+                        ),
+                )
+                .child(
+                    div()
+                        .v_flex()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .items_end()
+                        .gap(px(6.0))
                         .child(div().text_size(px(11.0)).text_color(pal.faint).child(
                             tr.t("ui.info.version", &[("version", env!("CARGO_PKG_VERSION"))]),
-                        )),
-                )
-                .child(divider())
-                .child(
-                    div()
-                        .h_flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(24.0))
-                        .py(px(18.0))
+                        ))
                         .child(
                             div()
-                                .v_flex()
-                                .flex_1()
-                                .min_w(px(0.0))
-                                .gap(px(3.0))
-                                .child(
-                                    div()
-                                        .text_size(px(13.0))
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .child(tr.t("ui.info.config_label", &[])),
-                                )
-                                .child(
-                                    div()
-                                        .text_size(px(11.0))
-                                        .text_color(pal.muted)
-                                        .child(config_file_text.clone()),
-                                ),
+                                .text_size(px(11.0))
+                                .text_color(pal.faint)
+                                .child(tr.t("ui.info.config_path", &[("path", &config_file_text)])),
                         )
                         .child(
                             div()
                                 .h_flex()
-                                .flex_none()
                                 .gap(px(8.0))
+                                .pt(px(4.0))
                                 .child(
                                     Button::new("open-config-folder")
                                         .label(tr.t("ui.info.config_folder", &[]))
@@ -919,47 +1058,7 @@ impl SettingsView {
                         ),
                 );
 
-        let block_title = |key: &str| {
-            div()
-                .px(px(4.0))
-                .text_size(px(16.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(pal.muted)
-                .child(tr.t(key, &[]))
-        };
-
-        let settings_block = div()
-            .v_flex()
-            .w_full()
-            .gap(px(8.0))
-            .child(block_title("ui.section.settings"))
-            .child(
-                div()
-                    .v_flex()
-                    .w_full()
-                    .rounded(px(18.0))
-                    .bg(pal.panel)
-                    .px(px(28.0))
-                    .child(appearance_section)
-                    .child(divider())
-                    .child(language_section)
-                    .child(divider())
-                    .child(startup_section),
-            );
-
-        let info_block = div()
-            .v_flex()
-            .w_full()
-            .gap(px(8.0))
-            .child(block_title("ui.section.info"))
-            .child(info_card);
-
-        let help_block = div()
-            .v_flex()
-            .w_full()
-            .gap(px(8.0))
-            .child(block_title("ui.section.help"))
-            .child(help_card);
+        let divider = || div().h(px(1.0)).w_full().bg(pal.line);
 
         div()
             .id("general-scroll")
@@ -974,10 +1073,18 @@ impl SettingsView {
                 div()
                     .v_flex()
                     .w_full()
-                    .gap(px(24.0))
-                    .child(settings_block)
-                    .child(info_block)
-                    .child(help_block),
+                    .rounded(px(18.0))
+                    .bg(pal.panel)
+                    .px(px(28.0))
+                    .child(appearance_section)
+                    .child(divider())
+                    .child(language_section)
+                    .child(divider())
+                    .child(startup_section)
+                    .child(divider())
+                    .child(faq_section)
+                    .child(divider())
+                    .child(about_section),
             )
     }
 
@@ -991,74 +1098,35 @@ impl SettingsView {
         let mut renderer = SceneRenderer::new(&gpu).map_err(|e| e.to_string())?;
         let meta = self.active_meta();
         let values = self.config.theme_values(meta);
-        let seed = self.config.seed_of(meta.id).unwrap_or(42);
+        let seed = self
+            .config
+            .seed_of(meta.id)
+            .or_else(|| crate::theme_registry::package(meta.id).map(|p| p.default_seed))
+            .unwrap_or(42);
         let icons = self.preview_icons.clone();
         let target = OffscreenTarget::new(&gpu, frame_w, frame_h, wgpu::TextureFormat::Rgba8Unorm);
         let active = self.preview_time;
-        match meta.id {
-            ThemeId::Sunrise => {
-                let mut rt = SunriseRuntime::with_viewport(
-                    seed,
-                    SunriseViewport {
-                        logical_w,
-                        logical_h,
-                        scale,
-                    },
-                    &values,
-                    false,
-                );
-                rt.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: icons.clone(),
-                });
-                rt.step(0.016, active);
-                let mut sim = SunriseSim::new(seed);
-                for i in 0..60 {
-                    sim.step(&rt, 1.0 / 30.0, i as f64 / 30.0);
-                }
-                let extras = sim.extras(active);
-                renderer
-                    .render_sunrise(
-                        &gpu,
-                        &target.view,
-                        target.format,
-                        target.width,
-                        target.height,
-                        &rt,
-                        &extras,
-                        active as f32,
-                    )
-                    .map_err(|e| e.to_string())?;
-            }
-            ThemeId::Greenfield => {
-                let mut rt = GreenfieldRuntime::with_viewport(
-                    seed,
-                    GreenfieldViewport {
-                        logical_w,
-                        logical_h,
-                        scale,
-                    },
-                    &values,
-                    false,
-                );
-                rt.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: icons.clone(),
-                });
-                rt.step(0.016, active);
-                renderer
-                    .render_greenfield(
-                        &gpu,
-                        &target.view,
-                        target.format,
-                        target.width,
-                        target.height,
-                        &rt,
-                        active as f32,
-                    )
-                    .map_err(|e| e.to_string())?;
-            }
+        let package = crate::theme_registry::package(meta.id)
+            .ok_or_else(|| format!("theme package '{}' is not installed", meta.id))?;
+        let mut runtime = SceneRuntime::new(
+            package.as_ref(),
+            &values,
+            seed,
+            logical_w,
+            logical_h,
+            scale,
+            active,
+        );
+        runtime.apply(islet_protocol::ThemeEvent::Icons {
+            visible: true,
+            rects: icons.clone(),
+        });
+        for _ in 0..60 {
+            runtime.step(1.0 / 30.0, active);
         }
+        runtime
+            .render(&mut renderer, &gpu, &target, package.as_ref(), active)
+            .map_err(|e| e.to_string())?;
         let mut pixels = target.read_rgba(&gpu).map_err(|e| e.to_string())?;
         draw_sample_icons(
             &mut pixels,
@@ -1126,28 +1194,24 @@ impl SettingsView {
     }
 
     fn sync_sliders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // Read current values first to avoid borrowing self while updating entities.
-        let mut updates: Vec<(&'static str, Entity<SliderState>, f32)> = Vec::new();
+        // Slider entities are keyed by parameter key and shared across themes, so always
+        // synchronize against the *active* theme's values (not the first theme that happens
+        // to define the same key, e.g. sigma/warp shared by several packages).
+        let meta = self.active_meta();
+        let values = self.config.theme_values(meta);
+        let mut updates: Vec<Entity<SliderState>> = Vec::new();
+        let mut values_to_set: Vec<f32> = Vec::new();
         for (key, entity) in &self.sliders {
-            let mut found = None;
-            for meta in self.metas {
-                if let Some(spec) = param_spec(meta, key) {
-                    let values = self.config.theme_values(meta);
-                    if let Some(v) = values.get(key) {
-                        found = Some(v as f32);
-                    }
-                    let _ = spec;
-                    break;
-                }
-            }
-            if let Some(v) = found {
+            if let Some(v) = values.get(key) {
+                let target = v as f32;
                 let current = entity.read(cx).value().end();
-                if (current - v).abs() > 1e-3 {
-                    updates.push((key, entity.clone(), v));
+                if (current - target).abs() > 1e-3 {
+                    updates.push(entity.clone());
+                    values_to_set.push(target);
                 }
             }
         }
-        for (_, entity, value) in updates {
+        for (entity, value) in updates.into_iter().zip(values_to_set) {
             entity.update(cx, |state, cx| {
                 state.set_value(value, window, cx);
             });
@@ -1307,16 +1371,14 @@ impl Render for SettingsView {
             .pb(px(18.0));
         for card in cards {
             let theme_id = card.id;
-            let base = match theme_id {
-                ThemeId::Sunrise => hsla_hex(0x40a6be),
-                ThemeId::Greenfield => hsla_hex(0x80a652),
+            let base = match theme_id.as_str() {
+                "sunrise" => hsla_hex(0x40a6be),
+                "greenfield" => hsla_hex(0x80a652),
+                _ => hsla_hex(0x5a7a6a),
             };
             let selected = card.selected;
             let badge_text = tr.t(card.badge_key, &[]);
-            let thumb = match theme_id {
-                ThemeId::Sunrise => self.sunrise_thumb.clone(),
-                ThemeId::Greenfield => self.greenfield_thumb.clone(),
-            };
+            let thumb = self.preview_images.get(&theme_id).cloned();
             let mut thumb_el = div()
                 .w_full()
                 .h(px(112.0))

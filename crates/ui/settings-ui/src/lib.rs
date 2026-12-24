@@ -18,7 +18,7 @@ pub struct ThemeCard {
     pub desc: String,
     pub badge_key: &'static str,
     pub selected: bool,
-    pub thumb_asset: &'static str,
+    pub thumb_asset: Option<&'static str>,
 }
 
 pub fn theme_cards(
@@ -32,10 +32,10 @@ pub fn theme_cards(
             id: meta.id,
             name: tr.theme_name(meta),
             desc: tr.theme_desc(meta),
-            badge_key: if meta.id == active {
-                "ui.badge.on"
-            } else {
-                "ui.badge.ready"
+            badge_key: match meta.source {
+                islet_protocol::ThemeSource::Builtin => "ui.badge.builtin",
+                islet_protocol::ThemeSource::Community => "ui.badge.community",
+                islet_protocol::ThemeSource::Custom => "ui.badge.custom",
             },
             selected: meta.id == active,
             thumb_asset: thumb_asset(meta.id),
@@ -43,10 +43,11 @@ pub fn theme_cards(
         .collect()
 }
 
-pub const fn thumb_asset(id: ThemeId) -> &'static str {
-    match id {
-        ThemeId::Sunrise => "thumbs/sunrise.png",
-        ThemeId::Greenfield => "thumbs/greenfield.png",
+pub fn thumb_asset(id: ThemeId) -> Option<&'static str> {
+    match id.as_str() {
+        "sunrise" => Some("themes/sunrise/preview.png"),
+        "greenfield" => Some("themes/greenfield/preview.png"),
+        _ => None,
     }
 }
 
@@ -360,28 +361,44 @@ mod tests {
     use super::*;
     use islet_protocol::ThemeId;
 
+    fn builtin_metas() -> [&'static ThemeMeta; 2] {
+        let registry = islet_theme_pack::ThemeRegistry::builtins();
+        [
+            registry.get(ThemeId::SUNRISE).unwrap().meta,
+            registry.get(ThemeId::GREENFIELD).unwrap().meta,
+        ]
+    }
+
+    fn sunrise_meta() -> &'static ThemeMeta {
+        builtin_metas()[0]
+    }
+
+    fn greenfield_meta() -> &'static ThemeMeta {
+        builtin_metas()[1]
+    }
+
     fn metas() -> [&'static ThemeMeta; 2] {
-        [&islet_theme_sunrise::META, &islet_theme_greenfield::META]
+        builtin_metas()
     }
 
     #[test]
     fn theme_cards_show_localized_names_and_badges() {
         let zh = Translator::new("zh-CN");
-        let cards = theme_cards(&metas(), ThemeId::Sunrise, &zh);
+        let cards = theme_cards(&metas(), ThemeId::SUNRISE, &zh);
         assert_eq!(cards.len(), 2);
         assert_eq!(cards[0].name, "晨湾");
         assert_eq!(cards[1].name, "青野");
         assert!(cards[0].selected);
-        assert_eq!(cards[0].badge_key, "ui.badge.on");
-        assert_eq!(cards[1].badge_key, "ui.badge.ready");
-        assert_eq!(cards[0].thumb_asset, "thumbs/sunrise.png");
-        assert_eq!(cards[1].thumb_asset, "thumbs/greenfield.png");
+        assert_eq!(cards[0].badge_key, "ui.badge.builtin");
+        assert_eq!(cards[1].badge_key, "ui.badge.builtin");
+        assert_eq!(cards[0].thumb_asset, Some("themes/sunrise/preview.png"));
+        assert_eq!(cards[1].thumb_asset, Some("themes/greenfield/preview.png"));
 
         let en = Translator::new("en");
-        let cards = theme_cards(&metas(), ThemeId::Greenfield, &en);
+        let cards = theme_cards(&metas(), ThemeId::GREENFIELD, &en);
         assert_eq!(cards[1].name, "Greenfield");
         assert!(cards[1].selected);
-        assert_eq!(cards[1].badge_key, "ui.badge.on");
+        assert_eq!(cards[1].badge_key, "ui.badge.builtin");
         assert_eq!(
             cards[0].desc,
             "The tide winds around your desktop icons while waves roll layer by layer up the sand."
@@ -391,7 +408,7 @@ mod tests {
     #[test]
     fn parameter_groups_match_metadata() {
         let zh = Translator::new("zh-CN");
-        let sunrise = &islet_theme_sunrise::META;
+        let sunrise = sunrise_meta();
         let values = ThemeValues::new(sunrise);
         let groups = param_groups(sunrise, &values, &zh);
         assert_eq!(groups.len(), 3);
@@ -433,7 +450,7 @@ mod tests {
     #[test]
     fn changed_parameters_flag_and_options_view() {
         let zh = Translator::new("zh-CN");
-        let greenfield = &islet_theme_greenfield::META;
+        let greenfield = greenfield_meta();
         let mut values = ThemeValues::new(greenfield);
         values.set("cover", 0.62).unwrap();
         values.set("showCat", 0.0).unwrap();
@@ -466,11 +483,11 @@ mod tests {
     #[test]
     fn adaptive_view_only_for_adaptive_themes() {
         let en = Translator::new("en");
-        let sunrise = &islet_theme_sunrise::META;
+        let sunrise = sunrise_meta();
         let sunrise_values = ThemeValues::new(sunrise);
         let view = adaptive_view(sunrise, &sunrise_values, &en);
         assert!(!view.visible);
-        let greenfield = &islet_theme_greenfield::META;
+        let greenfield = greenfield_meta();
         let mut greenfield_values = ThemeValues::new(greenfield);
         let view = adaptive_view(greenfield, &greenfield_values, &en);
         assert!(view.visible && view.checked);
@@ -640,13 +657,7 @@ mod tests {
         let en = Translator::new("en");
         assert_eq!(settings_title(&zh), "栖屿 设置");
         assert_eq!(settings_title(&en), "Islet Settings");
-        assert_eq!(
-            demo_title(&islet_theme_greenfield::META, &zh),
-            "演示模式 · 青野"
-        );
-        assert_eq!(
-            demo_title(&islet_theme_greenfield::META, &en),
-            "Demo mode · Greenfield"
-        );
+        assert_eq!(demo_title(greenfield_meta(), &zh), "演示模式 · 青野");
+        assert_eq!(demo_title(greenfield_meta(), &en), "Demo mode · Greenfield");
     }
 }

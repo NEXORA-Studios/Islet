@@ -13,13 +13,13 @@ use std::time::{Duration, Instant};
 use islet_config::{load_config, Config, Paths};
 use islet_platform_api::PlatformKind;
 use islet_protocol::{IconRect, ThemeEvent, ThemeId};
-use islet_render::{Gpu, OffscreenTarget, SceneRenderer, SunriseSim};
-use islet_scene_core::ThemeRuntime;
-use islet_theme_greenfield::{GreenfieldRuntime, Viewport as GreenfieldViewport};
-use islet_theme_sunrise::{SunriseRuntime, Viewport as SunriseViewport};
+use islet_render::{Gpu, OffscreenTarget, RenderError, SceneRenderer};
+use islet_theme_pack::ThemePackage;
+use std::sync::Arc;
 
 use crate::arg_value;
 use crate::process_lock::InstanceLock;
+use crate::runtime::SceneRuntime;
 use crate::sample::default_anchor_icons;
 
 const PREVIEW_ACTIVE_START: f64 = 2.6;
@@ -69,14 +69,9 @@ pub fn detect_backend() -> Result<WallpaperBackend, String> {
     }
 }
 
-enum HostScene {
-    Sunrise {
-        runtime: SunriseRuntime,
-        sim: SunriseSim,
-    },
-    Greenfield {
-        runtime: GreenfieldRuntime,
-    },
+struct HostScene {
+    package: Arc<ThemePackage>,
+    runtime: SceneRuntime,
 }
 
 impl HostScene {
@@ -88,52 +83,26 @@ impl HostScene {
         scale: f64,
         active_secs: f64,
     ) -> Result<Self, String> {
-        let meta = match config.theme {
-            ThemeId::Sunrise => &islet_theme_sunrise::META,
-            ThemeId::Greenfield => &islet_theme_greenfield::META,
-        };
+        let package = crate::theme_registry::package(config.theme)
+            .ok_or_else(|| format!("theme package '{}' is not installed", config.theme))?;
+        let meta = package.meta;
         let values = config.theme_values(meta);
-        let seed = config.seed_of(meta.id).unwrap_or(42);
-        match meta.id {
-            ThemeId::Sunrise => {
-                let mut runtime = SunriseRuntime::with_viewport(
-                    seed,
-                    SunriseViewport {
-                        logical_w,
-                        logical_h,
-                        scale,
-                    },
-                    &values,
-                    false,
-                );
-                runtime.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: icons,
-                });
-                runtime.step(0.016, active_secs);
-                let mut sim = SunriseSim::new(seed);
-                sim.step(&runtime, 1.0 / 30.0, active_secs);
-                Ok(HostScene::Sunrise { runtime, sim })
-            }
-            ThemeId::Greenfield => {
-                let mut runtime = GreenfieldRuntime::with_viewport(
-                    seed,
-                    GreenfieldViewport {
-                        logical_w,
-                        logical_h,
-                        scale,
-                    },
-                    &values,
-                    false,
-                );
-                runtime.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: icons,
-                });
-                runtime.step(0.016, active_secs);
-                Ok(HostScene::Greenfield { runtime })
-            }
-        }
+        let seed = config.seed_of(meta.id).unwrap_or(package.default_seed);
+        let mut runtime = SceneRuntime::new(
+            package.as_ref(),
+            &values,
+            seed,
+            logical_w,
+            logical_h,
+            scale,
+            active_secs,
+        );
+        runtime.apply(ThemeEvent::Icons {
+            visible: true,
+            rects: icons,
+        });
+        runtime.step(0.016, active_secs);
+        Ok(Self { package, runtime })
     }
 
     fn apply_icons(&mut self, icons: Vec<IconRect>) {
@@ -144,71 +113,32 @@ impl HostScene {
     }
 
     fn apply_event(&mut self, event: ThemeEvent) {
-        match self {
-            HostScene::Sunrise { runtime, .. } => runtime.apply(event),
-            HostScene::Greenfield { runtime } => runtime.apply(event),
-        }
+        self.runtime.apply(event);
     }
 
     fn step(&mut self, dt: f64, active_secs: f64) {
-        match self {
-            HostScene::Sunrise { runtime, sim } => {
-                runtime.step(dt, active_secs);
-                sim.step(runtime, dt, active_secs);
-            }
-            HostScene::Greenfield { runtime } => runtime.step(dt, active_secs),
-        }
+        self.runtime.step(dt, active_secs);
     }
 
     fn render(
-        &self,
+        &mut self,
         renderer: &mut SceneRenderer,
         gpu: &Gpu,
         target: &OffscreenTarget,
         active_secs: f64,
     ) -> Result<(), String> {
-        match self {
-            HostScene::Sunrise { runtime, sim } => {
-                let extras = sim.extras(active_secs);
-                renderer
-                    .render_sunrise(
-                        gpu,
-                        &target.view,
-                        target.format,
-                        target.width,
-                        target.height,
-                        runtime,
-                        &extras,
-                        active_secs as f32,
-                    )
-                    .map_err(|e| e.to_string())
-            }
-            HostScene::Greenfield { runtime } => renderer
-                .render_greenfield(
-                    gpu,
-                    &target.view,
-                    target.format,
-                    target.width,
-                    target.height,
-                    runtime,
-                    active_secs as f32,
-                )
-                .map_err(|e| e.to_string()),
-        }
+        self.runtime
+            .render(renderer, gpu, target, self.package.as_ref(), active_secs)
+            .map_err(|err: RenderError| err.to_string())
     }
 }
 
 fn load_host_config() -> (Paths, Config) {
     let paths = Paths::current();
-    let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+    let metas = crate::theme_registry::metas();
     let loaded = load_config(&paths, &metas);
     let mut config = loaded.config;
-    if config.seed_of(ThemeId::Sunrise).unwrap_or(0) == 0 {
-        config.set_seed(ThemeId::Sunrise, 42);
-    }
-    if config.seed_of(ThemeId::Greenfield).unwrap_or(0) == 0 {
-        config.set_seed(ThemeId::Greenfield, 7);
-    }
+    crate::theme_registry::ensure_seeds(&mut config);
     (paths, config)
 }
 
@@ -260,7 +190,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (paths, mut config) = load_host_config();
     if let Some(theme) = arg_value(args, "--theme") {
         if let Some(id) = ThemeId::parse(&theme) {
+            if crate::theme_registry::package(id).is_none() {
+                return Err(format!("theme package '{theme}' is not installed"));
+            }
             config.theme = id;
+        } else {
+            return Err(format!("invalid theme id '{theme}'"));
         }
     }
     match backend {
@@ -439,7 +374,7 @@ fn run_plasma_bridge(
     let mut last_layout_poll = Instant::now();
     let config_path = paths.config_file();
     let mut last_config_bytes = std::fs::read(&config_path).ok();
-    let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+    let metas = crate::theme_registry::metas();
     let mut last_config_poll = Instant::now();
     let mut active = PREVIEW_ACTIVE_START;
     let mut last = Instant::now();
@@ -496,13 +431,7 @@ fn run_plasma_bridge(
                             &current_icons,
                             active,
                         ) {
-                            Ok(true) => eprintln!(
-                                "live settings applied: theme={} sunrise_sigma={:?}",
-                                config.theme,
-                                config
-                                    .theme_state(ThemeId::Sunrise)
-                                    .and_then(|s| s.params.get("sigma").copied())
-                            ),
+                            Ok(true) => eprintln!("live settings applied: theme={}", config.theme),
                             Ok(false) => {}
                             Err(err) => eprintln!("live settings apply failed: {err}"),
                         }
@@ -551,10 +480,8 @@ fn apply_live_config(
         *current = new_config;
         return Ok(true);
     }
-    let meta = match new_config.theme {
-        ThemeId::Sunrise => &islet_theme_sunrise::META,
-        ThemeId::Greenfield => &islet_theme_greenfield::META,
-    };
+    let meta = crate::theme_registry::meta(new_config.theme)
+        .ok_or_else(|| format!("theme package '{}' is not installed", new_config.theme))?;
     let old_values = current.theme_values(meta);
     let new_values = new_config.theme_values(meta);
     let mut changed = Vec::new();
@@ -655,30 +582,16 @@ fn run_x11_window(
             let view = frame
                 .texture
                 .create_view(&wgpu::TextureViewDescriptor::default());
-            let result = match scene {
-                HostScene::Sunrise { runtime, sim } => {
-                    let extras = sim.extras(self.active);
-                    renderer.render_sunrise(
-                        gpu,
-                        &view,
-                        cfg.format,
-                        cfg.width,
-                        cfg.height,
-                        runtime,
-                        &extras,
-                        self.active as f32,
-                    )
-                }
-                HostScene::Greenfield { runtime } => renderer.render_greenfield(
-                    gpu,
-                    &view,
-                    cfg.format,
-                    cfg.width,
-                    cfg.height,
-                    runtime,
-                    self.active as f32,
-                ),
-            };
+            let result = scene.runtime.render_view(
+                renderer,
+                gpu,
+                &view,
+                cfg.format,
+                cfg.width,
+                cfg.height,
+                scene.package.as_ref(),
+                self.active,
+            );
             drop(view);
             match result {
                 Ok(()) => gpu.queue.present(frame),

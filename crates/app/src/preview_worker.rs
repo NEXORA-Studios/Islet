@@ -6,14 +6,14 @@
 
 use std::collections::BTreeMap;
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, Sender, SyncSender};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::runtime::SceneRuntime;
 use islet_protocol::{IconRect, ThemeEvent, ThemeId, ThemeValues};
-use islet_render::{Gpu, OffscreenTarget, SceneRenderer, SunriseSim, PREVIEW_RENDER_SCALE};
-use islet_scene_core::ThemeRuntime;
-use islet_theme_greenfield::{GreenfieldRuntime, Viewport as GreenfieldViewport};
-use islet_theme_sunrise::{SunriseRuntime, Viewport as SunriseViewport};
+use islet_render::{Gpu, OffscreenTarget, SceneRenderer, PREVIEW_RENDER_SCALE};
+use islet_theme_pack::ThemePackage;
 
 pub enum PreviewOutput {
     Frame {
@@ -87,130 +87,30 @@ impl PreviewWorker {
     }
 }
 
-enum PreviewScene {
-    Sunrise {
-        runtime: SunriseRuntime,
-        sim: SunriseSim,
-    },
-    Greenfield {
-        runtime: GreenfieldRuntime,
-    },
-}
-
-impl PreviewScene {
-    #[allow(clippy::too_many_arguments)]
-    fn build(
-        theme: ThemeId,
-        values: &ThemeValues,
-        seed: u32,
-        icons: Vec<IconRect>,
-        logical_w: f32,
-        logical_h: f32,
-        scale: f64,
-        active_secs: f64,
-    ) -> Self {
-        match theme {
-            ThemeId::Sunrise => {
-                let mut runtime = SunriseRuntime::with_viewport(
-                    seed,
-                    SunriseViewport {
-                        logical_w,
-                        logical_h,
-                        scale,
-                    },
-                    values,
-                    false,
-                );
-                runtime.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: icons,
-                });
-                runtime.step(0.016, active_secs.max(2.6));
-                let mut sim = SunriseSim::new(seed);
-                sim.step(&runtime, 1.0 / 30.0, active_secs.max(2.6));
-                PreviewScene::Sunrise { runtime, sim }
-            }
-            ThemeId::Greenfield => {
-                let mut runtime = GreenfieldRuntime::with_viewport(
-                    seed,
-                    GreenfieldViewport {
-                        logical_w,
-                        logical_h,
-                        scale,
-                    },
-                    values,
-                    false,
-                );
-                runtime.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: icons,
-                });
-                runtime.step(0.016, active_secs.max(2.6));
-                PreviewScene::Greenfield { runtime }
-            }
-        }
-    }
-
-    fn apply_event(&mut self, event: ThemeEvent) {
-        match self {
-            PreviewScene::Sunrise { runtime, .. } => runtime.apply(event),
-            PreviewScene::Greenfield { runtime } => runtime.apply(event),
-        }
-    }
-
-    fn step(&mut self, dt: f64, active: f64) {
-        match self {
-            PreviewScene::Sunrise { runtime, sim } => {
-                runtime.step(dt, active);
-                sim.step(runtime, dt, active);
-            }
-            PreviewScene::Greenfield { runtime } => runtime.step(dt, active),
-        }
-    }
-
-    fn render(
-        &self,
-        renderer: &mut SceneRenderer,
-        gpu: &Gpu,
-        target: &OffscreenTarget,
-        active: f64,
-    ) -> Result<(), String> {
-        match self {
-            PreviewScene::Sunrise { runtime, sim } => {
-                let extras = sim.extras(active);
-                renderer
-                    .render_sunrise(
-                        gpu,
-                        &target.view,
-                        target.format,
-                        target.width,
-                        target.height,
-                        runtime,
-                        &extras,
-                        active as f32,
-                    )
-                    .map_err(|e| e.to_string())
-            }
-            PreviewScene::Greenfield { runtime } => renderer
-                .render_greenfield(
-                    gpu,
-                    &target.view,
-                    target.format,
-                    target.width,
-                    target.height,
-                    runtime,
-                    active as f32,
-                )
-                .map_err(|e| e.to_string()),
-        }
-    }
+#[allow(clippy::too_many_arguments)]
+fn build_preview_scene(
+    package: &ThemePackage,
+    values: &ThemeValues,
+    seed: u32,
+    logical_w: f32,
+    logical_h: f32,
+    scale: f64,
+    active: f64,
+    icons: &[IconRect],
+) -> SceneRuntime {
+    let mut scene = SceneRuntime::new(package, values, seed, logical_w, logical_h, scale, active);
+    scene.apply(ThemeEvent::Icons {
+        visible: true,
+        rects: icons.to_vec(),
+    });
+    scene
 }
 
 #[allow(clippy::too_many_arguments)]
 fn worker_main(
     cmd_rx: Receiver<PreviewCommand>,
     out_tx: SyncSender<PreviewOutput>,
-    mut theme: ThemeId,
+    theme: ThemeId,
     mut values: ThemeValues,
     mut seed: u32,
     mut icons: Vec<IconRect>,
@@ -237,16 +137,27 @@ fn worker_main(
     let target = OffscreenTarget::new(&gpu, width, height, wgpu::TextureFormat::Rgba8Unorm);
 
     let mut active = 2.6f64;
-    let mut scene = PreviewScene::build(
-        theme,
+    let mut package: Arc<ThemePackage> = match crate::theme_registry::package(theme) {
+        Some(package) => package,
+        None => {
+            let _ = out_tx.try_send(PreviewOutput::Error(format!(
+                "theme package '{}' is not installed",
+                theme
+            )));
+            return;
+        }
+    };
+    let mut scene = build_preview_scene(
+        package.as_ref(),
         &values,
         seed,
-        icons.clone(),
         logical_w,
         logical_h,
         scale,
         active,
+        &icons,
     );
+    scene.step(0.016, active);
     let mut pending_params: BTreeMap<String, f64> = BTreeMap::new();
     let mut last_render = Instant::now() - Duration::from_millis(100);
     let interval = Duration::from_millis(50); // 20 fps preview; UI stays independent.
@@ -262,31 +173,38 @@ fn worker_main(
                 }
                 Ok(PreviewCommand::Seed(new_seed)) => {
                     seed = new_seed;
-                    scene.apply_event(ThemeEvent::Seed(seed));
+                    scene.apply(ThemeEvent::Seed(seed));
                 }
                 Ok(PreviewCommand::Theme {
                     theme: new_theme,
                     values: new_values,
                     seed: new_seed,
                 }) => {
-                    theme = new_theme;
+                    let Some(new_package) = crate::theme_registry::package(new_theme) else {
+                        let _ = out_tx.try_send(PreviewOutput::Error(format!(
+                            "theme package '{}' is not installed",
+                            new_theme
+                        )));
+                        return;
+                    };
+                    package = new_package;
                     values = new_values;
                     seed = new_seed;
                     pending_params.clear();
-                    scene = PreviewScene::build(
-                        theme,
+                    scene = build_preview_scene(
+                        package.as_ref(),
                         &values,
                         seed,
-                        icons.clone(),
                         logical_w,
                         logical_h,
                         scale,
                         active,
+                        &icons,
                     );
                 }
                 Ok(PreviewCommand::Icons(new_icons)) => {
                     icons = new_icons;
-                    scene.apply_event(ThemeEvent::Icons {
+                    scene.apply(ThemeEvent::Icons {
                         visible: true,
                         rects: icons.clone(),
                     });
@@ -306,11 +224,11 @@ fn worker_main(
             if !pending_params.is_empty() {
                 let changed: Vec<(String, f64)> =
                     std::mem::take(&mut pending_params).into_iter().collect();
-                scene.apply_event(ThemeEvent::Params { changed });
+                scene.apply(ThemeEvent::Params { changed });
             }
             active += dt;
             scene.step(dt, active);
-            match scene.render(&mut renderer, &gpu, &target, active) {
+            match scene.render(&mut renderer, &gpu, &target, package.as_ref(), active) {
                 Ok(()) => match target.read_rgba(&gpu) {
                     Ok(pixels) => {
                         let _ = out_tx.try_send(PreviewOutput::Frame {
@@ -324,7 +242,7 @@ fn worker_main(
                     }
                 },
                 Err(err) => {
-                    let _ = out_tx.try_send(PreviewOutput::Error(err));
+                    let _ = out_tx.try_send(PreviewOutput::Error(err.to_string()));
                 }
             }
         }
@@ -344,31 +262,38 @@ fn worker_main(
                     }
                     PreviewCommand::Seed(new_seed) => {
                         seed = new_seed;
-                        scene.apply_event(ThemeEvent::Seed(seed));
+                        scene.apply(ThemeEvent::Seed(seed));
                     }
                     PreviewCommand::Theme {
                         theme: new_theme,
                         values: new_values,
                         seed: new_seed,
                     } => {
-                        theme = new_theme;
+                        let Some(new_package) = crate::theme_registry::package(new_theme) else {
+                            let _ = out_tx.try_send(PreviewOutput::Error(format!(
+                                "theme package '{}' is not installed",
+                                new_theme
+                            )));
+                            return;
+                        };
+                        package = new_package;
                         values = new_values;
                         seed = new_seed;
                         pending_params.clear();
-                        scene = PreviewScene::build(
-                            theme,
+                        scene = build_preview_scene(
+                            package.as_ref(),
                             &values,
                             seed,
-                            icons.clone(),
                             logical_w,
                             logical_h,
                             scale,
                             active,
+                            &icons,
                         );
                     }
                     PreviewCommand::Icons(new_icons) => {
                         icons = new_icons;
-                        scene.apply_event(ThemeEvent::Icons {
+                        scene.apply(ThemeEvent::Icons {
                             visible: true,
                             rects: icons.clone(),
                         });
@@ -378,5 +303,33 @@ fn worker_main(
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use islet_protocol::ThemeId;
+
+    #[test]
+    fn preview_scene_keeps_icons_after_creation() {
+        let package = crate::theme_registry::package(ThemeId::GREENFIELD).unwrap();
+        let values = ThemeValues::new(package.meta);
+        let icon = IconRect::new(300.0, 240.0, 84.0, 100.0);
+        let mut scene = build_preview_scene(
+            package.as_ref(),
+            &values,
+            7,
+            1440.0,
+            960.0,
+            1.0,
+            2.6,
+            &[icon],
+        );
+        scene.step(0.5, 3.1);
+        let with_icons = scene.sample_field(342.0, 290.0);
+        let plain = SceneRuntime::new(package.as_ref(), &values, 7, 1440.0, 960.0, 1.0, 2.6);
+        let without = plain.sample_field(342.0, 290.0);
+        assert!(with_icons < without);
     }
 }

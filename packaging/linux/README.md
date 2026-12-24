@@ -20,8 +20,12 @@ Each `v*` tag release publishes:
 - `SHA256SUMS`
 
 All three system packages install the same payload: `/usr/bin/islet`, the desktop entry
-`tech.nexora-studios.islet.desktop`, hicolor icons, and the KDE Plasma wallpaper package at
-`/usr/share/plasma/wallpapers/org.islet.wallpaper/`.
+`tech.nexora-studios.islet.desktop`, hicolor icons, the KDE Plasma wallpaper package at
+`/usr/share/plasma/wallpapers/org.islet.wallpaper/`, and theme package documentation/template
+under `/usr/share/doc/tech.nexora-studios.islet/`.
+
+Custom theme packages are loaded from `~/.local/share/islet/themes/<id>/`; see
+`docs/theme-packages.md` (or the installed `theme-packages.md`) for the format and WGSL ABI.
 
 ## Install
 

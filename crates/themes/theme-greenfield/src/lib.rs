@@ -6,7 +6,7 @@
 
 use islet_protocol::{
     normalize_seed, IconRect, ParamGroup, ParamKind, ParamSpec, ThemeEvent, ThemeId, ThemeMeta,
-    ThemeValues, ValueFormat,
+    ThemeSource, ThemeValues, ValueFormat,
 };
 use islet_scene_core::{
     compute_field, MorphField, ThemeRuntime, FIELD_STEP, MORPH_MS, MORPH_OPENING_MS,
@@ -96,7 +96,8 @@ static GROUPS: &[ParamGroup] = &[
 
 /// Static metadata for the greenfield theme.
 pub static META: ThemeMeta = ThemeMeta {
-    id: ThemeId::Greenfield,
+    id: ThemeId::GREENFIELD,
+    source: ThemeSource::Builtin,
     name_key: "themes.greenfield.name",
     desc_key: "themes.greenfield.desc",
     adaptive: true,
@@ -371,7 +372,7 @@ mod tests {
 
     #[test]
     fn metadata_matches_spec() {
-        assert_eq!(META.id, ThemeId::Greenfield);
+        assert_eq!(META.id, ThemeId::GREENFIELD);
         assert!(META.adaptive);
         let keys: Vec<&str> = META.params().map(|p| p.key).collect();
         assert_eq!(keys, ["sigma", "cover", "flow", "showBoy", "showCat"]);

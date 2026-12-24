@@ -20,7 +20,9 @@ pub use events::ThemeEvent;
 pub use icon::{GridConfig, GridOrigin, IconSourceMode};
 pub use params::{param_spec, ParamError, ThemeValues};
 pub use rect::IconRect;
-pub use theme::{ParamGroup, ParamKind, ParamSpec, ThemeId, ThemeMeta, ValueFormat};
+pub use theme::{
+    ParamGroup, ParamKind, ParamSpec, ThemeEngine, ThemeId, ThemeMeta, ThemeSource, ValueFormat,
+};
 pub use update::{UpdateErrorCode, UpdateStatus};
 
 /// Inclusive upper bound for persisted random seeds.

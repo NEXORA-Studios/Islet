@@ -6,7 +6,7 @@
 
 use islet_protocol::{
     normalize_seed, IconRect, ParamGroup, ParamKind, ParamSpec, ThemeEvent, ThemeId, ThemeMeta,
-    ThemeValues, ValueFormat,
+    ThemeSource, ThemeValues, ValueFormat,
 };
 use islet_scene_core::{
     compute_field, MorphField, ThemeRuntime, FIELD_STEP, MORPH_MS, MORPH_OPENING_MS,
@@ -119,7 +119,8 @@ static GROUPS: &[ParamGroup] = &[
 
 /// Static metadata for the sunrise theme.
 pub static META: ThemeMeta = ThemeMeta {
-    id: ThemeId::Sunrise,
+    id: ThemeId::SUNRISE,
+    source: ThemeSource::Builtin,
     name_key: "themes.sunrise.name",
     desc_key: "themes.sunrise.desc",
     adaptive: false,
@@ -373,7 +374,7 @@ mod tests {
 
     #[test]
     fn metadata_matches_spec() {
-        assert_eq!(META.id, ThemeId::Sunrise);
+        assert_eq!(META.id, ThemeId::SUNRISE);
         assert!(!META.adaptive);
         let keys: Vec<&str> = META.params().map(|p| p.key).collect();
         assert_eq!(

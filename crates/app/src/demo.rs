@@ -10,10 +10,8 @@ use islet_config::{load_config, Config, Paths};
 use islet_i18n::{system_languages, Translator};
 use islet_platform_api::PlatformKind;
 use islet_protocol::{IconRect, ThemeEvent, ThemeId};
-use islet_render::{Gpu, SceneRenderer, SunriseSim};
-use islet_scene_core::ThemeRuntime;
-use islet_theme_greenfield::{GreenfieldRuntime, Viewport as GreenfieldViewport};
-use islet_theme_sunrise::{SunriseRuntime, Viewport as SunriseViewport};
+use islet_render::{Gpu, SceneRenderer};
+use islet_theme_pack::ThemePackage;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
 use winit::event::{ElementState, MouseButton, WindowEvent};
@@ -21,6 +19,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
+use crate::runtime::SceneRuntime;
 use crate::sample::sample_icons;
 
 pub fn run(theme: &str) -> Result<(), String> {
@@ -50,8 +49,8 @@ pub fn run(theme: &str) -> Result<(), String> {
         scale: 1.0,
         title: String::new(),
         exit_error: None,
-        sunrise: None,
-        greenfield: None,
+        runtime: None,
+        package: None,
         runtime_theme: None,
     };
     event_loop
@@ -72,15 +71,10 @@ struct RuntimeStates {
 impl RuntimeStates {
     fn load() -> Self {
         let paths = Paths::current();
-        let metas = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
+        let metas = crate::theme_registry::metas();
         let loaded = load_config(&paths, &metas);
         let mut config = loaded.config;
-        if config.seed_of(ThemeId::Sunrise).unwrap_or(0) == 0 {
-            config.set_seed(ThemeId::Sunrise, 42);
-        }
-        if config.seed_of(ThemeId::Greenfield).unwrap_or(0) == 0 {
-            config.set_seed(ThemeId::Greenfield, 7);
-        }
+        crate::theme_registry::ensure_seeds(&mut config);
         let sys = system_languages();
         let translator = Translator::for_setting(&config.language, &sys);
         Self { config, translator }
@@ -112,8 +106,8 @@ struct DemoApp {
     scale: f32,
     title: String,
     exit_error: Option<String>,
-    sunrise: Option<(SunriseRuntime, SunriseSim)>,
-    greenfield: Option<GreenfieldRuntime>,
+    runtime: Option<SceneRuntime>,
+    package: Option<Arc<ThemePackage>>,
     runtime_theme: Option<ThemeId>,
 }
 
@@ -126,16 +120,9 @@ impl DemoApp {
     }
 
     fn update_title(&mut self) {
-        let theme_name = match self.theme {
-            ThemeId::Sunrise => self
-                .states
-                .translator
-                .theme_name(&islet_theme_sunrise::META),
-            ThemeId::Greenfield => self
-                .states
-                .translator
-                .theme_name(&islet_theme_greenfield::META),
-        };
+        let theme_name = crate::theme_registry::meta(self.theme)
+            .map(|meta| self.states.translator.theme_name(meta))
+            .unwrap_or_else(|| self.theme.to_string());
         let title = format!(
             "Islet · {} — [1] Sunrise  [2] Greenfield  [Space] {}  [R] shuffle  drag icons",
             theme_name,
@@ -151,84 +138,50 @@ impl DemoApp {
 
     fn invalidate_runtime(&mut self) {
         self.runtime_theme = None;
-        self.sunrise = None;
-        self.greenfield = None;
+        self.runtime = None;
+        self.package = None;
     }
 
     fn ensure_runtime(&mut self) {
-        if self.runtime_theme == Some(self.theme)
-            && match self.theme {
-                ThemeId::Sunrise => self.sunrise.is_some(),
-                ThemeId::Greenfield => self.greenfield.is_some(),
-            }
-        {
+        if self.runtime_theme == Some(self.theme) && self.runtime.is_some() {
             return;
         }
-        self.sunrise = None;
-        self.greenfield = None;
-        match self.theme {
-            ThemeId::Sunrise => {
-                let values = self.states.config.theme_values(&islet_theme_sunrise::META);
-                let seed = self.states.config.seed_of(ThemeId::Sunrise).unwrap_or(42);
-                let mut rt = SunriseRuntime::with_viewport(
-                    seed,
-                    SunriseViewport {
-                        logical_w: self.logical_size.0,
-                        logical_h: self.logical_size.1,
-                        scale: self.scale as f64,
-                    },
-                    &values,
-                    self.paused,
-                );
-                rt.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: self.icons.clone(),
-                });
-                // Settle the opening morph immediately for the demo.
-                rt.step(0.016, self.anim_secs);
-                let mut sim = SunriseSim::new(seed);
-                sim.step(&rt, 1.0 / 30.0, self.anim_secs);
-                self.sunrise = Some((rt, sim));
-            }
-            ThemeId::Greenfield => {
-                let values = self
-                    .states
-                    .config
-                    .theme_values(&islet_theme_greenfield::META);
-                let seed = self.states.config.seed_of(ThemeId::Greenfield).unwrap_or(7);
-                let mut rt = GreenfieldRuntime::with_viewport(
-                    seed,
-                    GreenfieldViewport {
-                        logical_w: self.logical_size.0,
-                        logical_h: self.logical_size.1,
-                        scale: self.scale as f64,
-                    },
-                    &values,
-                    self.paused,
-                );
-                rt.apply(ThemeEvent::Icons {
-                    visible: true,
-                    rects: self.icons.clone(),
-                });
-                rt.step(0.016, self.anim_secs);
-                self.greenfield = Some(rt);
-            }
-        }
+        let Some(package) = crate::theme_registry::package(self.theme) else {
+            self.exit_error = Some(format!("theme package '{}' is not installed", self.theme));
+            return;
+        };
+        self.runtime = None;
+        let values = self.states.config.theme_values(package.meta);
+        let seed = self
+            .states
+            .config
+            .seed_of(package.id())
+            .unwrap_or(package.default_seed);
+        let mut runtime = SceneRuntime::new(
+            package.as_ref(),
+            &values,
+            seed,
+            self.logical_size.0,
+            self.logical_size.1,
+            self.scale as f64,
+            self.anim_secs,
+        );
+        runtime.apply(ThemeEvent::Icons {
+            visible: true,
+            rects: self.icons.clone(),
+        });
+        runtime.step(0.016, self.anim_secs);
+        runtime.set_paused(self.paused);
+        self.runtime = Some(runtime);
+        self.package = Some(package);
         self.runtime_theme = Some(self.theme);
     }
 
     fn sync_icons_to_runtime(&mut self) {
-        let icons = self.icons.clone();
-        if let Some((rt, _)) = self.sunrise.as_mut() {
-            rt.apply(ThemeEvent::Icons {
+        if let Some(runtime) = self.runtime.as_mut() {
+            runtime.apply(ThemeEvent::Icons {
                 visible: true,
-                rects: icons.clone(),
-            });
-        }
-        if let Some(rt) = self.greenfield.as_mut() {
-            rt.apply(ThemeEvent::Icons {
-                visible: true,
-                rects: icons,
+                rects: self.icons.clone(),
             });
         }
     }
@@ -237,13 +190,8 @@ impl DemoApp {
         if self.paused {
             return;
         }
-        let active = self.anim_secs;
-        if let Some((rt, sim)) = self.sunrise.as_mut() {
-            rt.step(dt, active);
-            sim.step(rt, dt, active);
-        }
-        if let Some(rt) = self.greenfield.as_mut() {
-            rt.step(dt, active);
+        if let Some(runtime) = self.runtime.as_mut() {
+            runtime.step(dt, self.anim_secs);
         }
     }
 
@@ -289,39 +237,21 @@ impl DemoApp {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
-        let result = match self.theme {
-            ThemeId::Sunrise => {
-                if let Some((rt, sim)) = self.sunrise.as_ref() {
-                    let extras = sim.extras(self.anim_secs);
-                    renderer.render_sunrise(
-                        gpu,
-                        &view,
-                        config.format,
-                        config.width,
-                        config.height,
-                        rt,
-                        &extras,
-                        self.anim_secs as f32,
-                    )
-                } else {
-                    Ok(())
-                }
-            }
-            ThemeId::Greenfield => {
-                if let Some(rt) = self.greenfield.as_ref() {
-                    renderer.render_greenfield(
-                        gpu,
-                        &view,
-                        config.format,
-                        config.width,
-                        config.height,
-                        rt,
-                        self.anim_secs as f32,
-                    )
-                } else {
-                    Ok(())
-                }
-            }
+        let result = if let (Some(runtime), Some(package)) =
+            (self.runtime.as_mut(), self.package.as_deref())
+        {
+            runtime.render_view(
+                renderer,
+                gpu,
+                &view,
+                config.format,
+                config.width,
+                config.height,
+                package,
+                self.anim_secs,
+            )
+        } else {
+            Ok(())
         };
         drop(view);
         match result {
@@ -482,9 +412,9 @@ impl ApplicationHandler for DemoApp {
                     let was_drag = self.drag.take().is_some();
                     if !was_drag {
                         let (lx, ly) = self.logical_cursor();
-                        if let Some((rt, sim)) = self.sunrise.as_mut() {
-                            if rt.sample_field(lx, ly) > 4.0 {
-                                sim.add_ripple(lx, ly, 1.0, self.anim_secs);
+                        if let Some(runtime) = self.runtime.as_mut() {
+                            if runtime.sample_field(lx, ly) > 4.0 {
+                                runtime.add_ripple(lx, ly, 1.0, self.anim_secs);
                             }
                         }
                         if let Some(window) = &self.window {
@@ -499,12 +429,12 @@ impl ApplicationHandler for DemoApp {
                 }
                 match event.logical_key {
                     Key::Character(ref c) if c == "1" => {
-                        self.theme = ThemeId::Sunrise;
+                        self.theme = ThemeId::SUNRISE;
                         self.invalidate_runtime();
                         self.update_title();
                     }
                     Key::Character(ref c) if c == "2" => {
-                        self.theme = ThemeId::Greenfield;
+                        self.theme = ThemeId::GREENFIELD;
                         self.invalidate_runtime();
                         self.update_title();
                     }
@@ -517,13 +447,10 @@ impl ApplicationHandler for DemoApp {
                     }
                     Key::Named(NamedKey::Space) => {
                         self.paused = !self.paused;
+                        if let Some(runtime) = self.runtime.as_mut() {
+                            runtime.set_paused(self.paused);
+                        }
                         self.last_frame = None;
-                        if let Some((rt, _)) = self.sunrise.as_mut() {
-                            rt.apply(ThemeEvent::Pause(self.paused));
-                        }
-                        if let Some(rt) = self.greenfield.as_mut() {
-                            rt.apply(ThemeEvent::Pause(self.paused));
-                        }
                         self.update_title();
                     }
                     Key::Named(NamedKey::Escape) => event_loop.exit(),

@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "id": "sunrise",
+  "engine": "sunrise",
+  "name": {
+    "zh-CN": "晨湾",
+    "en": "Sunrise"
+  },
+  "description": {
+    "zh-CN": "海水沿着桌面图标围出蜿蜒海岸，浪花一层层漫上沙滩。",
+    "en": "The tide winds around your desktop icons while waves roll layer by layer up the sand."
+  },
+  "adaptive": false,
+  "default_seed": 42,
+  "shader": "shader.wgsl",
+  "preview": "preview.png",
+  "field": {
+    "sigma_key": "sigma",
+    "sigma_default": 128.0,
+    "warp_key": "warp",
+    "warp_default": 34.0
+  },
+  "groups": [
+    {
+      "name": {
+        "zh-CN": "海岸线",
+        "en": "Shoreline"
+      },
+      "params": [
+        {
+          "key": "sigma",
+          "type": "slider",
+          "label": {
+            "zh-CN": "岸线离图标",
+            "en": "Distance from icons"
+          },
+          "hint": {
+            "zh-CN": "海岸线离你的图标有多远",
+            "en": "How far the shoreline sits from your icons"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 40.0,
+          "max": 200.0,
+          "step": 1.0,
+          "default": 128.0,
+          "format": "number"
+        },
+        {
+          "key": "warp",
+          "type": "slider",
+          "label": {
+            "zh-CN": "海岸弯曲",
+            "en": "Shoreline curves"
+          },
+          "hint": {
+            "zh-CN": "岸线蜿蜒起伏的程度",
+            "en": "How much the coast twists and turns"
+          },
+          "min": 0.0,
+          "max": 80.0,
+          "step": 1.0,
+          "default": 34.0,
+          "format": "number"
+        }
+      ]
+    },
+    {
+      "name": {
+        "zh-CN": "海水",
+        "en": "Water"
+      },
+      "params": [
+        {
+          "key": "shoal",
+          "type": "slider",
+          "label": {
+            "zh-CN": "浅滩可见度",
+            "en": "Clear shallows"
+          },
+          "hint": {
+            "zh-CN": "能透过海水看见沙底的范围",
+            "en": "How wide the see-through water over the sand is"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 0.0,
+          "max": 300.0,
+          "step": 1.0,
+          "default": 110.0,
+          "format": "number"
+        },
+        {
+          "key": "shallow",
+          "type": "slider",
+          "label": {
+            "zh-CN": "浅海渐变",
+            "en": "Shallow-to-deep fade"
+          },
+          "hint": {
+            "zh-CN": "从清浅水色过渡到深蓝的距离",
+            "en": "How far the water fades from turquoise to deep blue"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 120.0,
+          "max": 700.0,
+          "step": 1.0,
+          "default": 260.0,
+          "format": "number"
+        }
+      ]
+    },
+    {
+      "name": {
+        "zh-CN": "点缀",
+        "en": "Details"
+      },
+      "params": [
+        {
+          "key": "kayaks",
+          "type": "slider",
+          "label": {
+            "zh-CN": "皮划艇",
+            "en": "Kayaks"
+          },
+          "hint": {
+            "zh-CN": "在深水区慢慢划行的皮划艇",
+            "en": "Kayaks paddling slowly across deeper water"
+          },
+          "unit": {
+            "zh-CN": "艘",
+            "en": ""
+          },
+          "min": 0.0,
+          "max": 4.0,
+          "step": 1.0,
+          "default": 2.0,
+          "format": "number"
+        },
+        {
+          "key": "birds",
+          "type": "slider",
+          "label": {
+            "zh-CN": "海鸥",
+            "en": "Gulls"
+          },
+          "hint": {
+            "zh-CN": "在空中滑翔、盘旋的海鸥",
+            "en": "Gulls gliding and circling overhead"
+          },
+          "unit": {
+            "zh-CN": "只",
+            "en": ""
+          },
+          "min": 0.0,
+          "max": 8.0,
+          "step": 1.0,
+          "default": 3.0,
+          "format": "number"
+        }
+      ]
+    }
+  ]
+}

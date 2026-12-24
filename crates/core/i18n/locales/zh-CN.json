@@ -30,7 +30,10 @@
       "on": "当前使用",
       "ready": "可用",
       "soon": "即将推出",
-      "locked": "高级版"
+      "locked": "高级版",
+      "builtin": "内置",
+      "community": "社区",
+      "custom": "自定义"
     },
     "shuffle": "换张风景",
     "shuffle_title": "重新生成当前主题的画面",
@@ -204,80 +207,6 @@
       "clipboard": "无法复制到剪贴板：{msg}",
       "permission": "权限被拒绝：{msg}",
       "see_log": "详细日志：{path}"
-    }
-  },
-  "themes": {
-    "sunrise": {
-      "name": "晨湾",
-      "desc": "海水沿着桌面图标围出蜿蜒海岸，浪花一层层漫上沙滩。",
-      "groups": {
-        "shoreline": "海岸线",
-        "water": "海水",
-        "details": "点缀"
-      },
-      "params": {
-        "sigma": {
-          "label": "岸线离图标",
-          "hint": "海岸线离你的图标有多远",
-          "unit": "px"
-        },
-        "warp": {
-          "label": "海岸弯曲",
-          "hint": "岸线蜿蜒起伏的程度"
-        },
-        "shoal": {
-          "label": "浅滩可见度",
-          "hint": "能透过海水看见沙底的范围",
-          "unit": "px"
-        },
-        "shallow": {
-          "label": "浅海渐变",
-          "hint": "从清浅水色过渡到深蓝的距离",
-          "unit": "px"
-        },
-        "kayaks": {
-          "label": "皮划艇",
-          "hint": "在深水区慢慢划行的皮划艇",
-          "unit": "艘"
-        },
-        "birds": {
-          "label": "海鸥",
-          "hint": "在空中滑翔、盘旋的海鸥",
-          "unit": "只"
-        }
-      }
-    },
-    "greenfield": {
-      "name": "青野",
-      "desc": "图标落在柔软的云团里，草叶与云影在风中轻轻摆动。",
-      "groups": {
-        "around": "图标周围",
-        "clouds": "云与风",
-        "characters": "角色"
-      },
-      "params": {
-        "sigma": {
-          "label": "云团范围",
-          "hint": "图标所在的云团向外延伸多大",
-          "unit": "px"
-        },
-        "cover": {
-          "label": "天空云量",
-          "hint": "草地上空零星飘浮的小云数量"
-        },
-        "flow": {
-          "label": "风速倍率",
-          "hint": "云飘移、鼓起与呼吸的快慢"
-        },
-        "showBoy": {
-          "label": "放风筝的男孩",
-          "hint": "显示草地上的男孩和他的风筝"
-        },
-        "showCat": {
-          "label": "黑猫",
-          "hint": "显示躺在草地上的小黑猫"
-        }
-      }
     }
   }
 }

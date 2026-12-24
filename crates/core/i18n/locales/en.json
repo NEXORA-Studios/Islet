@@ -30,7 +30,10 @@
       "on": "In use",
       "ready": "Available",
       "soon": "Coming soon",
-      "locked": "Premium"
+      "locked": "Premium",
+      "builtin": "Built-in",
+      "community": "Community",
+      "custom": "Custom"
     },
     "shuffle": "Shuffle",
     "shuffle_title": "Generate a fresh scene for this theme",
@@ -204,80 +207,6 @@
       "clipboard": "Couldn't copy to the clipboard: {msg}",
       "permission": "Permission denied: {msg}",
       "see_log": "Details in the log: {path}"
-    }
-  },
-  "themes": {
-    "sunrise": {
-      "name": "Sunrise",
-      "desc": "The tide winds around your desktop icons while waves roll layer by layer up the sand.",
-      "groups": {
-        "shoreline": "Shoreline",
-        "water": "Water",
-        "details": "Details"
-      },
-      "params": {
-        "sigma": {
-          "label": "Distance from icons",
-          "hint": "How far the shoreline sits from your icons",
-          "unit": "px"
-        },
-        "warp": {
-          "label": "Shoreline curves",
-          "hint": "How much the coast twists and turns"
-        },
-        "shoal": {
-          "label": "Clear shallows",
-          "hint": "How wide the see-through water over the sand is",
-          "unit": "px"
-        },
-        "shallow": {
-          "label": "Shallow-to-deep fade",
-          "hint": "How far the water fades from turquoise to deep blue",
-          "unit": "px"
-        },
-        "kayaks": {
-          "label": "Kayaks",
-          "hint": "Kayaks paddling slowly across deeper water",
-          "unit": ""
-        },
-        "birds": {
-          "label": "Gulls",
-          "hint": "Gulls gliding and circling overhead",
-          "unit": ""
-        }
-      }
-    },
-    "greenfield": {
-      "name": "Greenfield",
-      "desc": "Your icons rest inside soft clouds while grass and cloud shadows sway in the breeze.",
-      "groups": {
-        "around": "Around icons",
-        "clouds": "Clouds & wind",
-        "characters": "Characters"
-      },
-      "params": {
-        "sigma": {
-          "label": "Cloud spread",
-          "hint": "How far the clouds around your icons reach out",
-          "unit": "px"
-        },
-        "cover": {
-          "label": "Sky clouds",
-          "hint": "How many small clouds drift across the open sky"
-        },
-        "flow": {
-          "label": "Wind speed",
-          "hint": "How fast clouds drift, billow and breathe"
-        },
-        "showBoy": {
-          "label": "Boy with kite",
-          "hint": "Show the boy and his kite on the greenfield"
-        },
-        "showCat": {
-          "label": "Black cat",
-          "hint": "Show the little black cat resting on the grass"
-        }
-      }
     }
   }
 }

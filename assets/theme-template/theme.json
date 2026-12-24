@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "example-theme",
+  "name": {
+    "zh-CN": "示例主题",
+    "en": "Example Theme"
+  },
+  "description": {
+    "zh-CN": "一个使用通用 WGSL 接口的自定义主题模板。",
+    "en": "A custom theme template using the generic WGSL interface."
+  },
+  "shader": "shader.wgsl",
+  "preview": "preview.png",
+  "default_seed": 1234,
+  "adaptive": true,
+  "field": {
+    "sigma_key": "sigma",
+    "sigma_default": 96.0,
+    "warp_key": "warp",
+    "warp_default": 34.0
+  },
+  "groups": [
+    {
+      "name": {
+        "zh-CN": "场景",
+        "en": "Scene"
+      },
+      "params": [
+        {
+          "key": "sigma",
+          "type": "slider",
+          "label": {
+            "zh-CN": "场景范围",
+            "en": "Scene range"
+          },
+          "hint": {
+            "zh-CN": "图标周围场景向外延伸的距离",
+            "en": "How far the scene extends around desktop icons"
+          },
+          "unit": {
+            "zh-CN": "px",
+            "en": "px"
+          },
+          "min": 32.0,
+          "max": 200.0,
+          "step": 1.0,
+          "default": 96.0,
+          "format": "number"
+        },
+        {
+          "key": "warp",
+          "type": "slider",
+          "label": {
+            "zh-CN": "边缘弯曲",
+            "en": "Edge warp"
+          },
+          "min": 0.0,
+          "max": 80.0,
+          "step": 1.0,
+          "default": 34.0,
+          "format": "number"
+        },
+        {
+          "key": "glow",
+          "type": "slider",
+          "label": {
+            "zh-CN": "发光强度",
+            "en": "Glow strength"
+          },
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "default": 0.35,
+          "format": "percent"
+        }
+      ]
+    }
+  ]
+}

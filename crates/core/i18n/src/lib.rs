@@ -1,7 +1,8 @@
 //! Built-in bilingual language packs (zh-CN / en), fallback chain, template substitution and
 //! theme metadata localization helpers.
 
-use std::sync::OnceLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 
 use islet_protocol::{ParamGroup, ParamSpec, ThemeMeta};
 use serde_json::Value;
@@ -11,6 +12,26 @@ pub const DEFAULT_LANGUAGE: &str = "en";
 
 static ZH_DOC: OnceLock<Value> = OnceLock::new();
 static EN_DOC: OnceLock<Value> = OnceLock::new();
+static RUNTIME_TRANSLATIONS: OnceLock<Mutex<HashMap<(&'static str, &'static str), &'static str>>> =
+    OnceLock::new();
+
+/// Register a translation supplied at runtime by a theme package.
+///
+/// Keys and values must be `'static` (theme package loaders intern/leak their manifest
+/// strings once). The built-in language packs are consulted first, then these overrides.
+pub fn register_runtime_translation(language: &'static str, key: &'static str, text: &'static str) {
+    let map = RUNTIME_TRANSLATIONS.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Ok(mut map) = map.lock() {
+        map.insert((language, key), text);
+    }
+}
+
+fn runtime_translation(language: &str, key: &str) -> Option<&'static str> {
+    let map = RUNTIME_TRANSLATIONS.get_or_init(|| Mutex::new(HashMap::new()));
+    map.lock()
+        .ok()
+        .and_then(|map| map.get(&(language, key)).copied())
+}
 
 fn parse_doc(raw: &str) -> Value {
     serde_json::from_str(raw).expect("embedded language pack is valid JSON")
@@ -168,16 +189,12 @@ impl Translator {
     }
 
     fn lookup(&self, key: &str) -> Option<&'static str> {
-        if let Some(value) = doc(&self.lang).and_then(|d| path_str(d, key)) {
-            return Some(value);
-        }
-        // English fallback for every key.
-        if let Some(value) = doc("en").and_then(|d| path_str(d, key)) {
-            return Some(value);
-        }
-        // Theme copy has a built-in Simplified Chinese source default.
-        if key.starts_with("themes.") {
-            if let Some(value) = doc("zh-CN").and_then(|d| path_str(d, key)) {
+        // Active language, then English, then the built-in Simplified Chinese fallback.
+        for lang in [self.lang.as_str(), "en", "zh-CN"] {
+            if let Some(value) = doc(lang).and_then(|d| path_str(d, key)) {
+                return Some(value);
+            }
+            if let Some(value) = runtime_translation(lang, key) {
                 return Some(value);
             }
         }
@@ -235,7 +252,7 @@ impl Translator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use islet_protocol::{param_spec, ThemeMeta};
+    use islet_protocol::{ParamKind, ParamSpec, ValueFormat};
     use std::collections::{BTreeMap, BTreeSet};
 
     fn collect_leaves(value: &Value, prefix: &str, out: &mut BTreeMap<String, String>) {
@@ -277,6 +294,22 @@ mod tests {
     }
 
     #[test]
+    fn runtime_translations_fall_back_and_override() {
+        register_runtime_translation("zh-CN", "test.runtime.hello", "你好");
+        register_runtime_translation("en", "test.runtime.hello", "Hello");
+        assert_eq!(
+            Translator::new("zh-CN").t("test.runtime.hello", &[]),
+            "你好"
+        );
+        assert_eq!(Translator::new("en").t("test.runtime.hello", &[]), "Hello");
+        register_runtime_translation("en", "test.runtime.english_only", "English only");
+        assert_eq!(
+            Translator::new("zh-CN").t("test.runtime.english_only", &[]),
+            "English only"
+        );
+    }
+
+    #[test]
     fn language_packs_have_identical_keys_and_placeholders() {
         let zh = all_leaves("zh-CN");
         let en = all_leaves("en");
@@ -297,53 +330,11 @@ mod tests {
     }
 
     #[test]
-    fn theme_metadata_keys_resolve_in_both_languages() {
-        let metas: [&ThemeMeta; 2] = [&islet_theme_sunrise::META, &islet_theme_greenfield::META];
-        for lang in SUPPORTED_LANGUAGES {
-            let tr = Translator::new(lang);
-            for meta in metas {
-                assert!(
-                    tr.try_t(meta.name_key).is_some(),
-                    "{} {}",
-                    lang,
-                    meta.name_key
-                );
-                assert!(tr.try_t(meta.desc_key).is_some());
-                for group in meta.groups {
-                    assert!(tr.try_t(group.name_key).is_some(), "{}", group.name_key);
-                    for spec in group.params {
-                        assert!(tr.try_t(spec.label_key).is_some(), "{}", spec.label_key);
-                        if let Some(hint) = spec.hint_key {
-                            assert!(tr.try_t(hint).is_some(), "{}", hint);
-                        }
-                        match &spec.kind {
-                            islet_protocol::ParamKind::Slider { unit_key, .. } => {
-                                if let Some(unit) = unit_key {
-                                    assert!(tr.try_t(unit).is_some(), "{}", unit);
-                                }
-                            }
-                            islet_protocol::ParamKind::Options { options, .. } => {
-                                for opt in *options {
-                                    assert!(tr.try_t(opt).is_some(), "{}", opt);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // Implicit adaptive switch keys.
-            let adaptive = param_spec(&islet_theme_greenfield::META, "adaptive").unwrap();
-            assert!(tr.try_t(adaptive.label_key).is_some());
-            assert!(tr.try_t(adaptive.hint_key.unwrap()).is_some());
-        }
-    }
-
-    #[test]
     fn translations_fall_back_and_keep_missing_keys() {
         let zh = Translator::new("zh-CN");
         let en = Translator::new("en");
-        assert_eq!(zh.t("themes.sunrise.name", &[]), "晨湾");
-        assert_eq!(en.t("themes.sunrise.name", &[]), "Sunrise");
+        assert_eq!(zh.t("meta.product", &[]), "栖屿");
+        assert_eq!(en.t("meta.product", &[]), "Islet");
         assert_eq!(zh.product_name(), "栖屿");
         assert_eq!(en.product_name(), "Islet");
         assert_eq!(en.t("does.not.exist", &[]), "does.not.exist");
@@ -351,7 +342,7 @@ mod tests {
         // Unknown language code falls back to English.
         let unknown = Translator::new("fr-FR");
         assert_eq!(unknown.language(), "en");
-        assert_eq!(unknown.t("themes.sunrise.name", &[]), "Sunrise");
+        assert_eq!(unknown.t("meta.product", &[]), "Islet");
     }
 
     #[test]
@@ -369,28 +360,76 @@ mod tests {
 
     #[test]
     fn param_formatting_uses_localized_units_and_options() {
+        register_runtime_translation("zh-CN", "test.unit.px", "px");
+        register_runtime_translation("en", "test.unit.px", "px");
+        register_runtime_translation("zh-CN", "test.unit.boats", "艘");
+        register_runtime_translation("en", "test.unit.boats", "");
+        register_runtime_translation("zh-CN", "test.opt.hide", "隐藏");
+        register_runtime_translation("en", "test.opt.hide", "Hide");
+        register_runtime_translation("zh-CN", "test.opt.show", "显示");
+        register_runtime_translation("en", "test.opt.show", "Show");
+
         let zh = Translator::new("zh-CN");
         let en = Translator::new("en");
-        let sunrise = &islet_theme_sunrise::META;
-        let sigma = param_spec(sunrise, "sigma").unwrap();
-        let kayaks = param_spec(sunrise, "kayaks").unwrap();
-        let shoal = param_spec(sunrise, "shoal").unwrap();
-        assert_eq!(zh.format_param(sigma, 85.0), "85 px");
-        assert_eq!(zh.format_param(kayaks, 2.0), "2 艘");
-        assert_eq!(zh.format_param(shoal, 0.0), "0 px");
-        assert_eq!(en.format_param(sigma, 85.0), "85 px");
-        assert_eq!(en.format_param(kayaks, 2.0), "2");
-        let greenfield = &islet_theme_greenfield::META;
-        let cover = param_spec(greenfield, "cover").unwrap();
-        let flow = param_spec(greenfield, "flow").unwrap();
-        let show_boy = param_spec(greenfield, "showBoy").unwrap();
-        assert_eq!(zh.format_param(cover, 0.3), "30%");
-        assert_eq!(en.format_param(cover, 1.0), "100%");
-        assert_eq!(zh.format_param(flow, 1.0), "×1.00");
-        assert_eq!(en.format_param(flow, 2.5), "×2.50");
-        assert_eq!(zh.format_param(show_boy, 1.0), "显示");
-        assert_eq!(en.format_param(show_boy, 1.0), "Show");
-        assert_eq!(en.format_param(show_boy, 0.0), "Hide");
+        let slider = |key: &'static str,
+                      unit_key: Option<&'static str>,
+                      format: ValueFormat,
+                      min: f64,
+                      max: f64,
+                      step: f64| {
+            ParamSpec {
+                key,
+                label_key: "test.label",
+                hint_key: None,
+                kind: ParamKind::Slider {
+                    min,
+                    max,
+                    step,
+                    default: min,
+                    unit_key,
+                    format,
+                },
+            }
+        };
+        let sigma = slider(
+            "sigma",
+            Some("test.unit.px"),
+            ValueFormat::Number,
+            40.0,
+            200.0,
+            1.0,
+        );
+        let kayaks = slider(
+            "kayaks",
+            Some("test.unit.boats"),
+            ValueFormat::Number,
+            0.0,
+            4.0,
+            1.0,
+        );
+        let cover = slider("cover", None, ValueFormat::Percent, 0.0, 1.0, 0.01);
+        let flow = slider("flow", None, ValueFormat::Times, 0.0, 3.0, 0.05);
+        assert_eq!(zh.format_param(&sigma, 85.0), "85 px");
+        assert_eq!(zh.format_param(&kayaks, 2.0), "2 艘");
+        assert_eq!(en.format_param(&sigma, 85.0), "85 px");
+        assert_eq!(en.format_param(&kayaks, 2.0), "2");
+        assert_eq!(zh.format_param(&cover, 0.3), "30%");
+        assert_eq!(en.format_param(&cover, 1.0), "100%");
+        assert_eq!(zh.format_param(&flow, 1.0), "×1.00");
+        assert_eq!(en.format_param(&flow, 2.5), "×2.50");
+
+        let show_boy = ParamSpec {
+            key: "showBoy",
+            label_key: "test.label",
+            hint_key: None,
+            kind: ParamKind::Options {
+                options: &["test.opt.hide", "test.opt.show"],
+                default: 1,
+            },
+        };
+        assert_eq!(zh.format_param(&show_boy, 1.0), "显示");
+        assert_eq!(en.format_param(&show_boy, 1.0), "Show");
+        assert_eq!(en.format_param(&show_boy, 0.0), "Hide");
     }
 
     #[test]
