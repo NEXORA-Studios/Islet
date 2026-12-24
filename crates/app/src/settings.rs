@@ -810,7 +810,7 @@ impl SettingsView {
                         div()
                             .text_size(px(11.0))
                             .text_color(pal.muted)
-                            .child(tr.t("ui.lang.auto", &[])),
+                            .child(tr.t("ui.language_hint", &[])),
                     ),
             )
             .child(lang_seg);
@@ -901,16 +901,15 @@ impl SettingsView {
             )
             .when_some(warning, |el, banner| el.child(banner));
 
-        // ---------- FAQ / troubleshooting ----------
+        // ---------- help block ----------
         let platform = PlatformKind::current();
-        let mut faq_article = div()
+        let mut help_card = div()
             .v_flex()
-            .flex_1()
-            .min_w(px(0.0))
+            .w_full()
             .gap(px(8.0))
-            .p(px(14.0))
-            .rounded(px(12.0))
-            .bg(pal.panel2)
+            .p(px(22.0))
+            .rounded(px(18.0))
+            .bg(pal.panel)
             .child(
                 div()
                     .text_size(px(13.0))
@@ -925,7 +924,7 @@ impl SettingsView {
             );
         match platform {
             PlatformKind::MacOS => {
-                faq_article = faq_article.child(
+                help_card = help_card.child(
                     div()
                         .text_size(px(12.0))
                         .text_color(pal.muted)
@@ -933,7 +932,7 @@ impl SettingsView {
                 );
             }
             PlatformKind::Windows => {
-                faq_article = faq_article
+                help_card = help_card
                     .child(
                         div()
                             .text_size(px(12.0))
@@ -951,7 +950,7 @@ impl SettingsView {
                     );
             }
             _ => {
-                faq_article = faq_article.child(
+                help_card = help_card.child(
                     div()
                         .text_size(px(12.0))
                         .text_color(pal.muted)
@@ -959,84 +958,82 @@ impl SettingsView {
                 );
             }
         }
-        let faq_section = div()
-            .h_flex()
-            .items_start()
-            .justify_between()
-            .gap(px(28.0))
-            .py(px(18.0))
-            .child(
-                div()
-                    .v_flex()
-                    .flex_none()
-                    .w(px(280.0))
-                    .gap(px(3.0))
-                    .child(
-                        div()
-                            .text_size(px(13.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(tr.t("ui.help.title", &[])),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(11.0))
-                            .text_color(pal.muted)
-                            .child(tr.t("ui.help.subtitle", &[])),
-                    ),
-            )
-            .child(faq_article);
 
-        // ---------- about ----------
+        let divider = || div().h(px(1.0)).w_full().bg(pal.line);
+
+        // ---------- info block ----------
         let config_file_text = self.paths.config_file().display().to_string();
         let config_dir = self.paths.config_dir.clone();
         let log_dir = self.paths.log_dir.clone();
-        let about_section =
+        let info_card =
             div()
-                .h_flex()
-                .items_start()
-                .justify_between()
-                .gap(px(28.0))
-                .py(px(18.0))
+                .v_flex()
+                .w_full()
+                .rounded(px(18.0))
+                .bg(pal.panel)
+                .px(px(28.0))
                 .child(
                     div()
-                        .v_flex()
-                        .flex_none()
-                        .w(px(280.0))
-                        .gap(px(3.0))
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(24.0))
+                        .py(px(18.0))
                         .child(
                             div()
-                                .text_size(px(13.0))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(tr.t("ui.info.title", &[])),
+                                .v_flex()
+                                .flex_1()
+                                .min_w(px(0.0))
+                                .gap(px(3.0))
+                                .child(
+                                    div()
+                                        .text_size(px(13.0))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(tr.product_name()),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.0))
+                                        .text_color(pal.muted)
+                                        .child(tr.tagline()),
+                                ),
                         )
-                        .child(
-                            div()
-                                .text_size(px(11.0))
-                                .text_color(pal.muted)
-                                .child(tr.tagline()),
-                        ),
-                )
-                .child(
-                    div()
-                        .v_flex()
-                        .flex_1()
-                        .min_w(px(0.0))
-                        .items_end()
-                        .gap(px(6.0))
                         .child(div().text_size(px(11.0)).text_color(pal.faint).child(
                             tr.t("ui.info.version", &[("version", env!("CARGO_PKG_VERSION"))]),
-                        ))
+                        )),
+                )
+                .child(divider())
+                .child(
+                    div()
+                        .h_flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(24.0))
+                        .py(px(18.0))
                         .child(
                             div()
-                                .text_size(px(11.0))
-                                .text_color(pal.faint)
-                                .child(tr.t("ui.info.config_path", &[("path", &config_file_text)])),
+                                .v_flex()
+                                .flex_1()
+                                .min_w(px(0.0))
+                                .gap(px(3.0))
+                                .child(
+                                    div()
+                                        .text_size(px(13.0))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(tr.t("ui.info.config_label", &[])),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.0))
+                                        .text_color(pal.muted)
+                                        .child(config_file_text.clone()),
+                                ),
                         )
                         .child(
                             div()
                                 .h_flex()
+                                .flex_none()
                                 .gap(px(8.0))
-                                .pt(px(4.0))
                                 .child(
                                     Button::new("open-config-folder")
                                         .label(tr.t("ui.info.config_folder", &[]))
@@ -1058,17 +1055,20 @@ impl SettingsView {
                         ),
                 );
 
-        let divider = || div().h(px(1.0)).w_full().bg(pal.line);
+        let block_title = |key: &str| {
+            div()
+                .px(px(4.0))
+                .text_size(px(13.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(pal.muted)
+                .child(tr.t(key, &[]))
+        };
 
-        div()
-            .id("general-scroll")
+        let settings_block = div()
             .v_flex()
-            .flex_1()
-            .min_h(px(0.0))
             .w_full()
-            .overflow_y_scrollbar()
-            .px(px(32.0))
-            .pb(px(8.0))
+            .gap(px(8.0))
+            .child(block_title("ui.section.settings"))
             .child(
                 div()
                     .v_flex()
@@ -1080,11 +1080,40 @@ impl SettingsView {
                     .child(divider())
                     .child(language_section)
                     .child(divider())
-                    .child(startup_section)
-                    .child(divider())
-                    .child(faq_section)
-                    .child(divider())
-                    .child(about_section),
+                    .child(startup_section),
+            );
+
+        let info_block = div()
+            .v_flex()
+            .w_full()
+            .gap(px(8.0))
+            .child(block_title("ui.section.info"))
+            .child(info_card);
+
+        let help_block = div()
+            .v_flex()
+            .w_full()
+            .gap(px(8.0))
+            .child(block_title("ui.section.help"))
+            .child(help_card);
+
+        div()
+            .id("general-scroll")
+            .v_flex()
+            .flex_1()
+            .min_h(px(0.0))
+            .w_full()
+            .overflow_y_scrollbar()
+            .px(px(32.0))
+            .pb(px(24.0))
+            .child(
+                div()
+                    .v_flex()
+                    .w_full()
+                    .gap(px(24.0))
+                    .child(settings_block)
+                    .child(info_block)
+                    .child(help_block),
             )
     }
 
